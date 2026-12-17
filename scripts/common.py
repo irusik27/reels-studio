@@ -5,12 +5,15 @@
 """
 import json
 import os
+import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECTS = os.path.join(ROOT, "projects")
 RAW = os.path.join(ROOT, "raw")
 FONTS = os.path.join(ROOT, "fonts")
 SOUNDS = os.path.join(ROOT, "sounds")
+MEMES = os.path.join(ROOT, "memes")
+REFS = os.path.join(ROOT, "references")
 
 W, H = 1080, 1920
 FPS = 30
@@ -34,6 +37,40 @@ NOTE_SIZE = 54
 NOTE_Y = 470
 POP_MS = 120           # анімація появи фрази
 SOUND_VOLUME = 0.35    # гучність звуків відносно голосу
+
+# Вставки (меми): "full" — на весь кадр, "window" — віконце зверху по центру
+MEME_W, MEME_H = 720, 1280   # формат файлів у memes/
+MEME_MAX = 3.0               # максимальна довжина мема, с
+WIN_W = 540                  # ширина віконця на кадрі 1080x1920
+WIN_Y = 110                  # відступ віконця зверху
+WIN_BORDER = 8               # біла рамка віконця
+MEME_DB = -6                 # гучність звуку мема відносно його нормалізованого рівня
+
+
+_TR = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюяыэё",
+               ["a", "b", "v", "h", "g", "d", "e", "ie", "zh", "z", "y", "i", "i", "i", "k", "l", "m", "n", "o",
+                "p", "r", "s", "t", "u", "f", "kh", "ts", "ch", "sh", "shch", "", "iu", "ia", "y", "e", "io"]))
+
+
+def slugify(text, maxlen=40):
+    """«Біль у коліні» -> "bil-u-kolini" (латиниця, для імен файлів)."""
+    t = "".join(_TR.get(c, c) for c in text.lower().replace("'", "").replace("’", ""))
+    t = re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+    return t[:maxlen].strip("-") or "item"
+
+
+def read_json(path, default):
+    if not os.path.exists(path):
+        return default
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+        f.write("\n")
 
 
 def project_dir(pid):

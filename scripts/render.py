@@ -2,7 +2,7 @@
 
 Використання:  python3 scripts/render.py <id>
 Бере вихідник з raw/<id>/ (або заново качає за project["source"]).
-Застосовує: segments -> cuts -> наїзди -> субтитри/картки (ASS) -> звуки -> гучність.
+Застосовує: segments -> cuts -> наїзди -> вставки (меми) -> субтитри/картки (ASS) -> звуки -> гучність.
 """
 import os
 import subprocess
@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (ROOT, RAW, SOUNDS, W, H, FPS, PALETTE, DARK, FONT_NAME, SUB_SIZE, SUB_OUTLINE, SUB_Y,
                     SUB_MARGIN, BOX_PAD, HOOK_SIZE, HOOK_Y, NOTE_SIZE, NOTE_Y, POP_MS, SOUND_VOLUME,
                     COVER, load_project, project_dir, update_index, phrase_color, kept_intervals,
-                    make_mapper, probe, concat_graph)
+                    make_mapper, probe, concat_graph, WIN_W, WIN_Y, WIN_BORDER, MEME_DB)
 from prep import download
 
 SOUND_DEFS = {
@@ -135,6 +135,41 @@ def source_intervals(p, kept):
     return out
 
 
+def insert_graph(p, m, first_input):
+    """Вставки (меми) поверх відео. Повертає (inputs, video_filters, audio_labels, last_video_label)."""
+    inputs, vf, alabels, vlab = [], [], [], "[v]"
+    idx = first_input
+    for k, ins in enumerate(p.get("inserts", [])):
+        path = os.path.join(ROOT, ins.get("src", ""))
+        if not os.path.isfile(path):
+            print(f"УВАГА: немає файлу вставки {ins.get('src')} — пропускаю")
+            continue
+        mdur, maudio = probe(path)
+        s, e = m(ins["s"]), m(ins["e"])
+        length = min(e - s, mdur)
+        if length < 0.1:
+            continue
+        inputs += ["-i", path]
+        if ins.get("mode") == "window":
+            wh = round(WIN_W * 16 / 9)
+            b = WIN_BORDER
+            vf.append(f"[{idx}:v]trim=duration={length:.3f},setpts=PTS-STARTPTS+{s:.3f}/TB,"
+                      f"scale={WIN_W}:{wh},setsar=1,pad={WIN_W + 2 * b}:{wh + 2 * b}:{b}:{b}:white[i{k}]")
+            x, y = (W - WIN_W - 2 * b) // 2, WIN_Y
+        else:
+            vf.append(f"[{idx}:v]trim=duration={length:.3f},setpts=PTS-STARTPTS+{s:.3f}/TB,"
+                      f"scale={W}:{H},setsar=1[i{k}]")
+            x, y = 0, 0
+        vf.append(f"{vlab}[i{k}]overlay={x}:{y}:enable='between(t,{s:.3f},{s + length:.3f})':eof_action=pass[vi{k}]")
+        vlab = f"[vi{k}]"
+        if maudio:
+            vf.append(f"[{idx}:a]atrim=duration={length:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
+                      f"aformat=channel_layouts=stereo,adelay={int(s * 1000)}:all=1,volume={MEME_DB}dB[ma{k}]")
+            alabels.append(f"[ma{k}]")
+        idx += 1
+    return inputs, vf, alabels, vlab
+
+
 def main():
     pid = sys.argv[1]
     crf = int(sys.argv[2]) if len(sys.argv) > 2 else 21
@@ -160,7 +195,6 @@ def main():
     z = zoom_expr(p, kept)
     if z:
         vtail += f",zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih*0.4-(ih/zoom*0.4)':d=1:s={W}x{H}:fps={FPS}"
-    vtail += f",ass={ass_rel}:fontsdir=fonts,format=yuv420p"
     atail = "aresample=48000,highpass=f=80,afftdn=nf=-25,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo"
     graph = concat_graph(source_intervals(p, kept), has_audio, vtail, atail)
 
@@ -172,6 +206,12 @@ def main():
         ms = int(m(s["t"]) * 1000)
         graph += f";[{k}:a]adelay={ms}:all=1,volume={SOUND_VOLUME}[s{k}]"
         mix.append(f"[s{k}]")
+    ins_inputs, ins_vf, ins_a, vlab = insert_graph(p, m, 1 + len(snd))
+    inputs += ins_inputs
+    if ins_vf:
+        graph += ";" + ";".join(ins_vf)
+    graph += f";{vlab}ass={ass_rel}:fontsdir=fonts,format=yuv420p[vout]"
+    mix += ins_a
     if mix:
         graph += f";[a]{''.join(mix)}amix=inputs={len(mix) + 1}:normalize=0:duration=first[aout]"
         amap = "[aout]"
@@ -179,7 +219,7 @@ def main():
         amap = "[a]"
 
     out = os.path.join(project_dir(pid), "final.mp4")
-    cmd = ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", graph, "-map", "[v]", "-map", amap,
+    cmd = ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", graph, "-map", "[vout]", "-map", amap,
            "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-r", str(FPS),
            "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out]
     subprocess.run(cmd, check=True, cwd=ROOT)

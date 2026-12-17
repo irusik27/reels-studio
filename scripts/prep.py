@@ -144,7 +144,7 @@ def main():
 
     p = {"id": a.id, "title": a.title or a.id, "source": a.source if not os.path.exists(a.source) else "",
          "segments": segments, "duration": total, "video": "proxy.mp4", "style": "mix",
-         "phrases": make_phrases(pw), "cards": [], "zooms": [], "sounds": [], "cuts": [], "marks": [],
+         "phrases": make_phrases(pw), "cards": [], "zooms": [], "sounds": [], "cuts": [], "marks": [], "inserts": [],
          "version": 1}
     low = [w for w in words if w.get("p", 1) < 0.5]
     for w in low[:8]:

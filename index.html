@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:"StudioFont";src:url("fonts/Montserrat-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
-:root{--bg:#0f0f13;--panel:#1a1a21;--line:#2a2a33;--text:#f2f2f5;--mute:#8a8a96;--pink:#ff4fa3;--sub:#ff4fa3;--card:#3cc6c0;--zoom:#9b7bff;--snd:#6fd36f;--cut:#ff5a5a;--mark:#ffd34d}
+:root{--bg:#0f0f13;--panel:#1a1a21;--line:#2a2a33;--text:#f2f2f5;--mute:#8a8a96;--pink:#ff4fa3;--sub:#ff4fa3;--card:#3cc6c0;--zoom:#9b7bff;--snd:#6fd36f;--cut:#ff5a5a;--mark:#ffd34d;--ins:#ff9f43}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -26,7 +26,9 @@ header .ttl small{color:var(--mute)}
 #player{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;overflow:hidden;background:linear-gradient(160deg,#2b2140,#13131a 60%,#1f2d33);border-radius:8px}
 #player video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 40%}
 #demoBg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#ffffff66;text-align:center;padding:20px;font-size:13px;transform-origin:50% 40%}
-#ov{position:absolute;inset:0;pointer-events:none;font-family:"StudioFont","Montserrat",-apple-system,sans-serif;font-weight:800}
+#insBox{position:absolute;display:none;overflow:hidden;background:#fff;z-index:1;pointer-events:none}
+#insBox video{width:100%;height:100%;object-fit:cover;display:block}
+#ov{position:absolute;inset:0;z-index:2;pointer-events:none;font-family:"StudioFont","Montserrat",-apple-system,sans-serif;font-weight:800}
 .osb{position:absolute;text-align:center;transform:translateY(-50%);line-height:1.18;color:#fff}
 .osb .in{display:inline-block;animation:pop .12s ease-out}
 .st{-webkit-text-stroke:var(--sw) #000;paint-order:stroke fill;text-shadow:0 0 2px #000}
@@ -38,7 +40,7 @@ header .ttl small{color:var(--mute)}
 #time{font-variant-numeric:tabular-nums;color:var(--mute);min-width:96px;text-align:center;font-size:13px}
 #tools{display:flex;gap:6px;padding:0 8px 6px;overflow-x:auto;scrollbar-width:none}
 #tools button{flex:0 0 auto;padding:7px 10px;font-size:13px}
-#tlWrap{position:relative;height:208px;border-top:1px solid var(--line);background:#121217;flex:0 0 auto}
+#tlWrap{position:relative;height:240px;border-top:1px solid var(--line);background:#121217;flex:0 0 auto}
 #tl{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #tl::-webkit-scrollbar{display:none}
 #tlIn{position:relative;height:100%}
@@ -51,6 +53,7 @@ header .ttl small{color:var(--mute)}
 .it.sub{background:var(--sub)}.it.card{background:var(--card)}.it.zoom{background:var(--zoom);color:#fff}
 .it.snd{background:var(--snd);width:22px!important;text-align:center;padding:0}
 .it.cut{background:repeating-linear-gradient(45deg,#ff5a5a,#ff5a5a 5px,#ff5a5a88 5px,#ff5a5a88 10px);color:#fff}
+.it.ins{background:var(--ins)}
 .it.mark{background:var(--mark);width:18px!important;height:18px;border-radius:50%;margin-top:3px;padding:0}
 #sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .2s;z-index:20;max-height:52vh;overflow:auto;box-shadow:0 -10px 30px #0008}
 #sheet.open{transform:none}
@@ -67,6 +70,9 @@ header .ttl small{color:var(--mute)}
 #list{padding:16px;overflow:auto}
 #list a{display:block;padding:14px;margin-bottom:8px;background:var(--panel);border-radius:12px;color:var(--text);text-decoration:none}
 #list small{color:var(--mute)}
+.meme{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-bottom:6px}
+.meme video{width:46px;height:82px;object-fit:cover;border-radius:6px;background:#000;flex:0 0 auto}
+.meme small{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -75,7 +81,7 @@ header .ttl small{color:var(--mute)}
   <button id="bStyle" title="Стиль усіх субтитрів">Aa</button>
   <button class="pri" id="bSend">Надіслати правки</button>
 </header>
-<div id="stage"><div id="player"><div id="demoBg"><div>Демо без відео</div><label><button onclick="document.getElementById('file').click()">Обрати відео з телефону</button></label><input type="file" id="file" accept="video/*" hidden></div><video id="vid" playsinline webkit-playsinline preload="auto" hidden></video><div id="ov"></div></div></div>
+<div id="stage"><div id="player"><div id="demoBg"><div>Демо без відео</div><label><button onclick="document.getElementById('file').click()">Обрати відео з телефону</button></label><input type="file" id="file" accept="video/*" hidden></div><video id="vid" playsinline webkit-playsinline preload="auto" hidden></video><div id="insBox"><video id="insVid" muted playsinline webkit-playsinline preload="auto"></video></div><div id="ov"></div></div></div>
 <div id="ctrl">
   <button id="bBack">−1с</button>
   <button class="pri" id="bPlay" style="min-width:64px">▶</button>
@@ -89,6 +95,7 @@ header .ttl small{color:var(--mute)}
   <button data-add="card">🔤 Картка</button>
   <button data-add="zoom">🔍 Наїзд</button>
   <button data-add="sound">🔊 Звук</button>
+  <button id="bIns">🎞 Вставка</button>
   <button id="bUndo">↶ Назад</button>
 </div>
 <div id="tlWrap"><div id="tl"><div id="tlIn"></div></div><div id="labels"></div><div id="playhead"></div></div>
@@ -98,14 +105,14 @@ header .ttl small{color:var(--mute)}
 // ===== Налаштування стилю: ОДНАКОВІ з scripts/common.py =====
 const STYLE={W:1080,H:1920,PALETTE:["#FF4FA3","#FFE14D","#B8FF3D","#4FD8FF"],PRESETS:["outline","box","color","karaoke"],
   MIX:["outline","box","outline","color","karaoke","box","color","outline"],SUB_SIZE:80,SUB_OUTLINE:6,SUB_Y:1270,SUB_MARGIN:90,BOX_PAD:14,
-  HOOK_SIZE:64,HOOK_Y:300,HOOK_PAD:22,NOTE_SIZE:54,NOTE_Y:470,NOTE_PAD:18};
+  HOOK_SIZE:64,HOOK_Y:300,HOOK_PAD:22,NOTE_SIZE:54,NOTE_Y:470,NOTE_PAD:18,WIN_W:540,WIN_Y:110,WIN_BORDER:8};
 const PRESET_NAMES={outline:"Обводка",box:"Плашка",color:"Колір",karaoke:"Караоке"};
 const SOUND_NAMES={pop:"Поп",whoosh:"Вжух",ding:"Дзвін"};
 const DEMO=/*DEMO*/null;
 const $=s=>document.querySelector(s);
 const vid=$("#vid"),ov=$("#ov"),tl=$("#tl"),tlIn=$("#tlIn"),sheet=$("#sheet");
-const ROWS=[["mark","Мітки"],["zoom","Наїзди"],["card","Картки"],["sub","Субтитри"],["sound","Звуки"],["cut","Вирізи"]];
-let P=null,PID=null,pps=60,cur=0,playing=false,useVideo=false,sel=null,undo=[],lastFrame=0,lastKey="",progScroll=-1,saveT=null;
+const ROWS=[["mark","Мітки"],["zoom","Наїзди"],["card","Картки"],["ins","Вставки"],["sub","Субтитри"],["sound","Звуки"],["cut","Вирізи"]];
+let MEMES=[],P=null,PID=null,pps=60,cur=0,playing=false,useVideo=false,sel=null,undo=[],lastFrame=0,lastKey="",progScroll=-1,saveT=null;
 
 function toast(m,ms=2200){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
 function fmt(t){t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+":"+(s<10?"0":"")+s.toFixed(1)}
@@ -115,7 +122,10 @@ function store(k,v){try{v===undefined?localStorage.removeItem(k):localStorage.se
 function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
 
 // ===== Завантаження =====
+async function loadMemes(){try{const r=await fetch("memes/index.json?"+Date.now());if(r.ok)MEMES=await r.json()}catch(e){}if(P)buildTimeline()}
+function memeOf(src){return MEMES.find(m=>m.file===src)||null}
 async function boot(){
+  loadMemes();
   const q=new URLSearchParams(location.search);PID=q.get("p");
   if(PID){
     try{const r=await fetch("projects/"+encodeURIComponent(PID)+"/project.json?"+Date.now());if(!r.ok)throw 0;start(await r.json(),true);return}
@@ -131,7 +141,7 @@ function showList(list){
 function start(p,real){
   const saved=load("studio:"+p.id);let restored=false;
   if(saved){try{const s=JSON.parse(saved);if(s.version===p.version){p=s;restored=true}}catch(e){}}
-  P=p;P.cards=P.cards||[];P.zooms=P.zooms||[];P.sounds=P.sounds||[];P.cuts=P.cuts||[];P.marks=P.marks||[];P.phrases=P.phrases||[];
+  P=p;P.cards=P.cards||[];P.zooms=P.zooms||[];P.sounds=P.sounds||[];P.cuts=P.cuts||[];P.marks=P.marks||[];P.phrases=P.phrases||[];P.inserts=P.inserts||[];
   $("#title").textContent=P.title||P.id;$("#sub").textContent=(real?P.id:"демо")+" · "+fmt(P.duration);
   if(real&&P.video){useVideo=true;vid.hidden=false;$("#demoBg").style.display="none";vid.src="projects/"+encodeURIComponent(P.id)+"/"+P.video;}
   if(restored)toast("Відновлено ваші незбережені правки");
@@ -144,7 +154,7 @@ $("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;vid.src=URL.creat
 function keptAt(t){for(const c of P.cuts)if(t>=c.s&&t<c.e)return c.e;return null}
 function seek(t,fromScroll){cur=Math.min(Math.max(0,t),P.duration);if(useVideo&&Math.abs(vid.currentTime-cur)>0.04)vid.currentTime=cur;if(!fromScroll)scrollTo(cur);render()}
 function play(){if(playing)return pause();if(cur>=P.duration-0.05)seek(0);playing=true;$("#bPlay").textContent="❚❚";lastFrame=performance.now();if(useVideo){vid.play().catch(()=>{})}}
-function pause(){playing=false;$("#bPlay").textContent="▶";if(useVideo)vid.pause()}
+function pause(){playing=false;$("#bPlay").textContent="▶";if(useVideo)vid.pause();$("#insVid").pause()}
 function loop(now){
   if(playing){
     if(useVideo){cur=vid.currentTime}else{cur+=(now-lastFrame)/1000}
@@ -189,6 +199,23 @@ function render(){
       html+=`<div class="ocd" style="top:${top-pad}px;padding:0 ${80*u}px"><span style="font-size:${sz}px;background:${bg};padding:${pad}px">${esc(c.text)}</span></div>`});
   }
   key+=w;if(key!==lastKey){ov.innerHTML=html;lastKey=key}
+  syncInsert(inCut);
+}
+// Час у фінальному відео (без вирізів) — як make_mapper у render.py
+function finT(t){const cs=P.cuts.map(c=>[c.s,c.e]).sort((a,b)=>a[0]-b[0]);let cut=0,end=0;for(const[s,e]of cs){const a=Math.max(s,end),b=Math.min(e,t);if(b>a)cut+=b-a;end=Math.max(end,e)}return t-cut}
+function syncInsert(inCut){
+  const box=$("#insBox"),iv=$("#insVid");let o=null,lt=0;
+  if(!inCut)o=P.inserts.find(x=>cur>=x.s&&cur<x.e)||null;
+  if(o){lt=finT(cur)-finT(o.s);const mm=memeOf(o.src),md=(mm&&mm.duration)||iv.duration||99;if(lt>=md)o=null}
+  if(!o){if(box.style.display!=="none"){box.style.display="none";iv.pause()}return}
+  if(iv.dataset.src!==o.src){iv.dataset.src=o.src;iv.src=o.src}
+  const w=$("#player").clientWidth,u=w/STYLE.W;
+  if(o.mode==="window"){const b=STYLE.WIN_BORDER*u,ww=STYLE.WIN_W*u,hh=ww*16/9;
+    Object.assign(box.style,{left:(w-ww-2*b)/2+"px",top:STYLE.WIN_Y*u+"px",width:ww+2*b+"px",height:hh+2*b+"px",padding:b+"px"})}
+  else Object.assign(box.style,{left:"0",top:"0",width:"100%",height:"100%",padding:"0"});
+  box.style.display="block";
+  try{if(playing){if(iv.paused){iv.currentTime=lt;iv.play().catch(()=>{})}else if(Math.abs(iv.currentTime-lt)>0.2)iv.currentTime=lt}
+  else{if(!iv.paused)iv.pause();if(Math.abs(iv.currentTime-lt)>0.04)iv.currentTime=lt}}catch(e){}
 }
 
 // ===== Таймлайн =====
@@ -200,6 +227,7 @@ function buildTimeline(){
   const it=(cls,s,e,i,label,kind)=>`<div class="it ${cls}${sel&&sel.kind===kind&&sel.i===i?" sel":""}" data-k="${kind}" data-i="${i}" style="left:${half+s*pps}px;width:${Math.max(6,(e-s)*pps-2)}px;top:${top[ROWSOF[kind]]}px">${label}</div>`;
   P.phrases.forEach((p,i)=>h+=it("sub",p.s,p.e,i,esc(p.words.map(w=>w.w).join(" ")),"phrase"));
   P.cards.forEach((c,i)=>h+=it("card",c.s,c.e,i,esc(c.text),"card"));
+  P.inserts.forEach((o,i)=>{const mm=memeOf(o.src);h+=it("ins",o.s,o.e,i,(o.mode==="window"?"▣ ":"■ ")+esc(mm?mm.emotion:o.src.replace(/^.*\//,"")),"insert")});
   P.zooms.forEach((z,i)=>h+=it("zoom",z.s,z.e,i,"×"+(z.scale||1.12),"zoom"));
   P.sounds.forEach((s,i)=>h+=it("snd",s.t-0.18,s.t+0.18,i,"♪","sound"));
   P.cuts.forEach((c,i)=>h+=it("cut",c.s,c.e,i,"✂","cut"));
@@ -208,19 +236,20 @@ function buildTimeline(){
   $("#labels").innerHTML=ROWS.map(([k,n],i)=>`<div style="top:${22+i*31}px">${n}</div>`).join("");
   scrollTo(cur);
 }
-const ROWSOF={phrase:"sub",card:"card",zoom:"zoom",sound:"sound",cut:"cut",mark:"mark"};
+const ROWSOF={phrase:"sub",card:"card",insert:"ins",zoom:"zoom",sound:"sound",cut:"cut",mark:"mark"};
 tlIn.addEventListener("click",e=>{const el=e.target.closest(".it");if(!el)return;select(el.dataset.k,+el.dataset.i)});
 
 // ===== Редагування =====
 function snap(){undo.push(JSON.stringify(P));if(undo.length>60)undo.shift()}
 function changed(){buildTimeline();lastKey="";render();clearTimeout(saveT);saveT=setTimeout(()=>store("studio:"+P.id,JSON.stringify(P)),400)}
-function listOf(kind){return{phrase:P.phrases,card:P.cards,zoom:P.zooms,sound:P.sounds,cut:P.cuts,mark:P.marks}[kind]}
-function sortAll(){P.phrases.sort((a,b)=>a.s-b.s);P.cards.sort((a,b)=>a.s-b.s);P.zooms.sort((a,b)=>a.s-b.s);P.sounds.sort((a,b)=>a.t-b.t);P.cuts.sort((a,b)=>a.s-b.s);P.marks.sort((a,b)=>a.t-b.t)}
+function listOf(kind){return{phrase:P.phrases,card:P.cards,insert:P.inserts,zoom:P.zooms,sound:P.sounds,cut:P.cuts,mark:P.marks}[kind]}
+function sortAll(){P.phrases.sort((a,b)=>a.s-b.s);P.cards.sort((a,b)=>a.s-b.s);P.inserts.sort((a,b)=>a.s-b.s);P.zooms.sort((a,b)=>a.s-b.s);P.sounds.sort((a,b)=>a.t-b.t);P.cuts.sort((a,b)=>a.s-b.s);P.marks.sort((a,b)=>a.t-b.t)}
 function select(kind,i){sel={kind,i};pause();const o=listOf(kind)[i];seek(o.t!==undefined?o.t:o.s+0.01);buildTimeline();openSheet()}
 function closeSheet(){sheet.classList.remove("open");sel=null;buildTimeline()}
 function nudge(field,d){const o=listOf(sel.kind)[sel.i];snap();
   if(field==="move"){if(o.t!==undefined)o.t=r3(Math.max(0,o.t+d));else{o.s=r3(Math.max(0,o.s+d));o.e=r3(o.e+d);if(o.words)o.words.forEach(w=>{w.s=r3(w.s+d);w.e=r3(w.e+d)})}}
   else{o[field]=r3(Math.max(0,o[field]+d));if(o.e-o.s<0.15){if(field==="s")o.s=r3(o.e-0.15);else o.e=r3(o.s+0.15)}}
+  if(sel.kind==="insert"){const mm=memeOf(o.src);if(mm&&o.e-o.s>mm.duration)o.e=r3(o.s+mm.duration)}
   const keep=o;sortAll();sel.i=listOf(sel.kind).indexOf(keep);seek(o.t!==undefined?o.t:o.s+0.01);changed();openSheet()}
 function del(){snap();listOf(sel.kind).splice(sel.i,1);changed();closeSheet();toast("Видалено")}
 function timeBtns(hasRange){
@@ -240,6 +269,11 @@ function openSheet(){
   }else if(sel.kind==="card"){
     h=head("Картка · "+fmt(o.s))+`<div class="f"><label>Текст</label><input value="${esc(o.text)}" onchange="setO('text',this.value)"></div>`+
     `<div class="f"><label>Вигляд</label><div class="btns"><button class="${o.kind==="hook"?"on":""}" onclick="setO('kind','hook')">Хук (зверху, білий)</button><button class="${o.kind!=="hook"?"on":""}" onclick="setO('kind','note')">Теза (кольорова)</button></div></div>`+timeBtns(true)+`<div class="f"><button onclick="del()">Видалити картку</button></div>`;
+  }else if(sel.kind==="insert"){const mm=memeOf(o.src);
+    h=head("Вставка · "+fmt(o.s))+`<p class="hint">${esc(mm?mm.emotion+(mm.tags&&mm.tags.length?" · "+mm.tags.join(", "):""):o.src)}${mm&&mm.has_audio?" · 🔊 звук мема буде у фінальному відео (у перегляді — без звуку)":""}</p>`+
+    `<div class="f"><label>Режим</label><div class="btns"><button class="${o.mode!=="window"?"on":""}" onclick="setO('mode','full')">На весь екран</button><button class="${o.mode==="window"?"on":""}" onclick="setO('mode','window')">Віконце зверху</button></div></div>`+
+    timeBtns(false)+`<div class="f"><label>Довжина (не довше за мем)</label><div class="btns"><button onclick="nudge('e',-0.1)">◀ коротше</button><button onclick="nudge('e',0.1)">довше ▶</button></div></div>`+
+    `<div class="f btns"><button onclick="memePicker(true)">Інший мем</button><button onclick="del()">Видалити вставку</button></div>`;
   }else if(sel.kind==="zoom"){
     h=head("Наїзд · "+fmt(o.s))+`<div class="f"><label>Сила</label><div class="btns">${[1.08,1.12,1.2,1.3].map(z=>`<button class="${(o.scale||1.12)===z?"on":""}" onclick="setO('scale',${z})">×${z}</button>`).join("")}</div></div>`+timeBtns(true)+`<div class="f"><button onclick="del()">Видалити наїзд</button></div>`;
   }else if(sel.kind==="sound"){
@@ -268,6 +302,21 @@ function addAt(kind){pause();snap();const t=r3(cur),D=P.duration;let o;
   sortAll();const k=kind==="sound"?"sound":kind;changed();sel={kind:k,i:listOf(k).indexOf(o)};buildTimeline();openSheet();
   if(kind==="mark")setTimeout(()=>{const n=$("#markNote");n&&n.focus()},250)}
 document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addAt(b.dataset.add));
+// ===== Вставки (меми з memes/index.json) =====
+let pickReplace=false;
+function memePicker(replace){pause();pickReplace=!!replace;if(!replace)sel=null;
+  const head=`<h3>${replace?"Інший мем":"Вставка з бібліотеки"}<button onclick="${replace?"openSheet()":"sheet.classList.remove('open')"}">${replace?"Назад":"Закрити"}</button></h3>`;
+  if(!MEMES.length){sheet.innerHTML=head+`<p class="hint">Бібліотека мемів порожня. Напишіть у Claude Code: «Мем &lt;посилання&gt; — емоція, теги».</p>`;sheet.classList.add("open");return}
+  sheet.innerHTML=head+`<div class="f"><input id="memeQ" placeholder="пошук: емоція або тег" oninput="memeList(this.value)"></div><div id="memeL"></div>`;memeList("");sheet.classList.add("open")}
+function memeList(q){q=(q||"").trim().toLowerCase();
+  $("#memeL").innerHTML=MEMES.map((m,i)=>[m,i]).filter(([m])=>!q||(m.emotion+" "+(m.tags||[]).join(" ")).toLowerCase().includes(q))
+  .map(([m,i])=>`<button class="meme" onclick="pickMeme(${i})"><video muted playsinline preload="metadata" src="${esc(m.file)}#t=0.3"></video><span><b>${esc(m.emotion)}</b><br><small>${esc((m.tags||[]).join(", "))} · ${m.duration} с${m.has_audio?" · 🔊":""}</small></span></button>`).join("")||`<p class="hint">Нічого не знайдено</p>`}
+function pickMeme(i){const m=MEMES[i];snap();let o;
+  if(pickReplace&&sel&&sel.kind==="insert"){o=P.inserts[sel.i];o.src=m.file;o.e=r3(Math.min(P.duration,o.s+m.duration))}
+  else{const t=r3(cur);o={s:t,e:r3(Math.min(P.duration,t+m.duration)),src:m.file,mode:"full"};P.inserts.push(o)}
+  sortAll();sel={kind:"insert",i:P.inserts.indexOf(o)};changed();openSheet()}
+$("#bIns").onclick=()=>memePicker(false);
+$("#insVid").addEventListener("loadedmetadata",()=>{if(P)render()});
 $("#bUndo").onclick=()=>{if(!undo.length)return toast("Нічого скасовувати");P=JSON.parse(undo.pop());sheet.classList.remove("open");sel=null;changed();toast("Скасовано")};
 $("#bPlay").onclick=play;$("#bBack").onclick=()=>{pause();seek(cur-1)};$("#bFwd").onclick=()=>{pause();seek(cur+1)};
 $("#bZi").onclick=()=>{pps=Math.min(240,pps*1.5);buildTimeline()};$("#bZo").onclick=()=>{pps=Math.max(12,pps/1.5);buildTimeline()};
