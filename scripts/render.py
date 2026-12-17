@@ -1,0 +1,194 @@
+"""Фінальний рендер: projects/<id>/project.json -> projects/<id>/final.mp4 (1080x1920).
+
+Використання:  python3 scripts/render.py <id>
+Бере вихідник з raw/<id>/ (або заново качає за project["source"]).
+Застосовує: segments -> cuts -> наїзди -> субтитри/картки (ASS) -> звуки -> гучність.
+"""
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import (ROOT, RAW, SOUNDS, W, H, FPS, PALETTE, DARK, FONT_NAME, SUB_SIZE, SUB_OUTLINE, SUB_Y,
+                    SUB_MARGIN, BOX_PAD, HOOK_SIZE, HOOK_Y, NOTE_SIZE, NOTE_Y, POP_MS, SOUND_VOLUME,
+                    COVER, load_project, project_dir, update_index, phrase_color, kept_intervals,
+                    make_mapper, probe, concat_graph)
+from prep import download
+
+SOUND_DEFS = {
+    "pop": ["-f", "lavfi", "-i", "aevalsrc=0.7*sin(2*PI*(950-5000*t)*t)*exp(-28*t):s=48000:d=0.14"],
+    "whoosh": ["-f", "lavfi", "-i", "anoisesrc=d=0.5:c=pink:a=0.6:r=48000,highpass=f=500,lowpass=f=3500,"
+                                    "afade=t=in:d=0.22,afade=t=out:st=0.22:d=0.28"],
+    "ding": ["-f", "lavfi", "-i", "aevalsrc=0.45*sin(2*PI*1320*t)*exp(-6*t)+0.2*sin(2*PI*2640*t)*exp(-9*t):s=48000:d=0.9"],
+}
+
+
+def ensure_sounds():
+    os.makedirs(SOUNDS, exist_ok=True)
+    for name, args in SOUND_DEFS.items():
+        out = os.path.join(SOUNDS, name + ".wav")
+        if not os.path.exists(out):
+            subprocess.run(["ffmpeg", "-y", "-v", "error", *args, "-ac", "2", out], check=True)
+
+
+def ass_color(hexc):
+    h = hexc.lstrip("#")
+    return f"&H{h[4:6]}{h[2:4]}{h[0:2]}&".upper()
+
+
+def ts(t):
+    t = max(0.0, t)
+    cs = int(round(t * 100))
+    return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
+
+
+def esc(s):
+    return s.replace("\\", "/").replace("{", "(").replace("}", ")").replace("\n", " ")
+
+
+def build_ass(p, kept, path):
+    m = make_mapper(kept)
+    white, dark = ass_color("#FFFFFF"), ass_color(DARK)
+    head = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {W}
+PlayResY: {H}
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,{FONT_NAME},{SUB_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,{SUB_OUTLINE},0,5,{SUB_MARGIN},{SUB_MARGIN},0,1
+Style: Box,{FONT_NAME},{SUB_SIZE},&H00111111,&H00111111,&H00A34FFF,&H00000000,0,0,0,0,100,100,0,0,3,{BOX_PAD},0,5,{SUB_MARGIN},{SUB_MARGIN},0,1
+Style: Hook,{FONT_NAME},{HOOK_SIZE},&H00111111,&H00111111,&H00FFFFFF,&H00000000,0,0,0,0,100,100,0,0,3,22,0,8,80,80,{HOOK_Y},1
+Style: Note,{FONT_NAME},{NOTE_SIZE},&H00111111,&H00111111,&H00A34FFF,&H00000000,0,0,0,0,100,100,0,0,3,18,0,8,90,90,{NOTE_Y},1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    ev = []
+    pop = f"{{\\an5\\pos({W // 2},{SUB_Y})\\fscx85\\fscy85\\t(0,{POP_MS},\\fscx100\\fscy100)}}"
+    pos = f"{{\\an5\\pos({W // 2},{SUB_Y})}}"
+    for i, ph in enumerate(p.get("phrases", [])):
+        mid_ok = [w for w in ph["words"] if any(s <= (w["s"] + w["e"]) / 2 <= e for s, e in kept)]
+        if not mid_ok:
+            continue
+        s, e = m(max(ph["s"], mid_ok[0]["s"] - 0.05)), m(ph["e"])
+        if e - s < 0.15:
+            continue
+        acc = ass_color(phrase_color(p, i))
+        style = ph.get("style", "outline")
+        if style == "karaoke":
+            for k, w in enumerate(mid_ok):
+                ws = s if k == 0 else m(w["s"])
+                we = e if k == len(mid_ok) - 1 else m(mid_ok[k + 1]["s"])
+                if we - ws < 0.04:
+                    continue
+                txt = " ".join((f"{{\\c{acc}}}{esc(x['w'])}{{\\c{white}}}" if x is w else esc(x["w"])) for x in mid_ok)
+                ev.append(f"Dialogue: 1,{ts(ws)},{ts(we)},Sub,,0,0,0,,{pop if k == 0 else pos}{txt}")
+            continue
+        if style == "box":
+            txt = " ".join(esc(x["w"]) for x in mid_ok)
+            ev.append(f"Dialogue: 1,{ts(s)},{ts(e)},Box,,0,0,0,,{pop[:-1]}\\3c{acc}}}{txt}")
+        elif style == "color":
+            txt = " ".join((f"{{\\c{white}}}{esc(x['w'])}{{\\c{acc}}}" if x.get("key") else esc(x["w"])) for x in mid_ok)
+            ev.append(f"Dialogue: 1,{ts(s)},{ts(e)},Sub,,0,0,0,,{pop[:-1]}\\c{acc}}}{txt}")
+        else:  # outline
+            txt = " ".join((f"{{\\c{acc}}}{esc(x['w'])}{{\\c{white}}}" if x.get("key") else esc(x["w"])) for x in mid_ok)
+            ev.append(f"Dialogue: 1,{ts(s)},{ts(e)},Sub,,0,0,0,,{pop}{txt}")
+    for j, c in enumerate(p.get("cards", [])):
+        s, e = m(c["s"]), m(c["e"])
+        if e - s < 0.2:
+            continue
+        anim = "{\\fscx80\\fscy80\\t(0,160,\\fscx100\\fscy100)\\fad(0,150)}"
+        if c.get("kind") == "hook":
+            ev.append(f"Dialogue: 2,{ts(s)},{ts(e)},Hook,,0,0,0,,{anim}{esc(c['text'])}")
+        else:
+            col = ass_color(c.get("color") or PALETTE[j % len(PALETTE)])
+            ev.append(f"Dialogue: 2,{ts(s)},{ts(e)},Note,,0,0,0,,{anim[:-1]}\\3c{col}}}{esc(c['text'])}")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(head + "\n".join(ev) + "\n")
+
+
+def zoom_expr(p, kept):
+    m = make_mapper(kept)
+    terms = []
+    for z in p.get("zooms", []):
+        s, e = m(z["s"]), m(z["e"])
+        if e - s < 0.2:
+            continue
+        r = min(0.3, (e - s) / 3)
+        k = z.get("scale", 1.12) - 1
+        terms.append(f"{k:.3f}*clip((it-{s:.3f})/{r:.3f},0,1)*clip(({e:.3f}-it)/{r:.3f},0,1)")
+    return "1+" + "+".join(terms) if terms else None
+
+
+def source_intervals(p, kept):
+    out, acc = [], 0.0
+    for ss, se in p["segments"]:
+        a0, a1 = acc, acc + (se - ss)
+        for ks, ke in kept:
+            s, e = max(a0, ks), min(a1, ke)
+            if e - s > 0.02:
+                out.append((ss + s - a0, ss + e - a0))
+        acc = a1
+    return out
+
+
+def main():
+    pid = sys.argv[1]
+    crf = int(sys.argv[2]) if len(sys.argv) > 2 else 21
+    p = load_project(pid)
+    src = None
+    d = os.path.join(RAW, pid)
+    if os.path.isdir(d):
+        src = next((os.path.join(d, f) for f in os.listdir(d) if f.startswith("src.")), None)
+    if not src:
+        if not p.get("source"):
+            sys.exit("НЕМАЄ_ВИХІДНИКА: попроси в Ірини посилання на відео ще раз.")
+        src = download(p["source"], pid)
+    _, has_audio = probe(src)
+    ensure_sounds()
+
+    kept = kept_intervals(p["duration"], p.get("cuts", []))
+    m = make_mapper(kept)
+    ass_rel = os.path.relpath(os.path.join(d, "subs.ass"), ROOT)
+    os.makedirs(d, exist_ok=True)
+    build_ass(p, kept, os.path.join(ROOT, ass_rel))
+
+    vtail = COVER
+    z = zoom_expr(p, kept)
+    if z:
+        vtail += f",zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih*0.4-(ih/zoom*0.4)':d=1:s={W}x{H}:fps={FPS}"
+    vtail += f",ass={ass_rel}:fontsdir=fonts,format=yuv420p"
+    atail = "aresample=48000,highpass=f=80,afftdn=nf=-25,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo"
+    graph = concat_graph(source_intervals(p, kept), has_audio, vtail, atail)
+
+    inputs, mix = ["-i", src], []
+    snd = [s for s in p.get("sounds", []) if not any(c["s"] <= s["t"] <= c["e"] for c in p.get("cuts", []))]
+    for k, s in enumerate(snd, start=1):
+        name = s.get("name", "pop") if s.get("name") in SOUND_DEFS else "pop"
+        inputs += ["-i", os.path.join(SOUNDS, name + ".wav")]
+        ms = int(m(s["t"]) * 1000)
+        graph += f";[{k}:a]adelay={ms}:all=1,volume={SOUND_VOLUME}[s{k}]"
+        mix.append(f"[s{k}]")
+    if mix:
+        graph += f";[a]{''.join(mix)}amix=inputs={len(mix) + 1}:normalize=0:duration=first[aout]"
+        amap = "[aout]"
+    else:
+        amap = "[a]"
+
+    out = os.path.join(project_dir(pid), "final.mp4")
+    cmd = ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", graph, "-map", "[v]", "-map", amap,
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-r", str(FPS),
+           "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out]
+    subprocess.run(cmd, check=True, cwd=ROOT)
+    size = os.path.getsize(out) / 1e6
+    if size > 90 and crf < 30:
+        os.execv(sys.executable, [sys.executable, __file__, pid, str(crf + 4)])
+    update_index(p, "готово")
+    print(f"OK {out} {size:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()

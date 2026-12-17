@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Студія монтажу</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"StudioFont";src:url("fonts/Montserrat-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
+:root{--bg:#0f0f13;--panel:#1a1a21;--line:#2a2a33;--text:#f2f2f5;--mute:#8a8a96;--pink:#ff4fa3;--sub:#ff4fa3;--card:#3cc6c0;--zoom:#9b7bff;--snd:#6fd36f;--cut:#ff5a5a;--mark:#ffd34d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.pri{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+button.on{border-color:var(--pink);color:var(--pink)}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+header .ttl{flex:1;min-width:0}
+header .ttl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .ttl small{color:var(--mute)}
+#stage{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:center;padding:6px;background:#000}
+#player{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;overflow:hidden;background:linear-gradient(160deg,#2b2140,#13131a 60%,#1f2d33);border-radius:8px}
+#player video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 40%}
+#demoBg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#ffffff66;text-align:center;padding:20px;font-size:13px;transform-origin:50% 40%}
+#ov{position:absolute;inset:0;pointer-events:none;font-family:"StudioFont","Montserrat",-apple-system,sans-serif;font-weight:800}
+.osb{position:absolute;text-align:center;transform:translateY(-50%);line-height:1.18;color:#fff}
+.osb .in{display:inline-block;animation:pop .12s ease-out}
+.st{-webkit-text-stroke:var(--sw) #000;paint-order:stroke fill;text-shadow:0 0 2px #000}
+.bx{padding:0 var(--bp);-webkit-box-decoration-break:clone;box-decoration-break:clone;color:#111}
+.ocd{position:absolute;left:0;right:0;display:flex;justify-content:center}
+.ocd span{display:inline-block;color:#111;text-align:center;animation:pop .16s ease-out;line-height:1.15}
+@keyframes pop{from{transform:scale(.82)}to{transform:scale(1)}}
+#ctrl{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px}
+#time{font-variant-numeric:tabular-nums;color:var(--mute);min-width:96px;text-align:center;font-size:13px}
+#tools{display:flex;gap:6px;padding:0 8px 6px;overflow-x:auto;scrollbar-width:none}
+#tools button{flex:0 0 auto;padding:7px 10px;font-size:13px}
+#tlWrap{position:relative;height:208px;border-top:1px solid var(--line);background:#121217;flex:0 0 auto}
+#tl{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#tl::-webkit-scrollbar{display:none}
+#tlIn{position:relative;height:100%}
+#playhead{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;pointer-events:none;z-index:5;box-shadow:0 0 6px #fff8}
+#labels{position:absolute;left:0;top:0;bottom:0;width:64px;pointer-events:none;z-index:4;background:linear-gradient(90deg,#121217 70%,#12121700)}
+#labels div,.row{position:absolute;height:26px;font-size:11px;color:var(--mute);display:flex;align-items:center;padding-left:6px}
+.ruler{position:absolute;top:0;height:20px;font-size:10px;color:var(--mute);border-left:1px solid #3a3a44;padding-left:3px}
+.it{position:absolute;height:24px;border-radius:6px;font-size:11px;line-height:24px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#111;font-weight:600;cursor:pointer}
+.it.sel{outline:2px solid #fff;z-index:3}
+.it.sub{background:var(--sub)}.it.card{background:var(--card)}.it.zoom{background:var(--zoom);color:#fff}
+.it.snd{background:var(--snd);width:22px!important;text-align:center;padding:0}
+.it.cut{background:repeating-linear-gradient(45deg,#ff5a5a,#ff5a5a 5px,#ff5a5a88 5px,#ff5a5a88 10px);color:#fff}
+.it.mark{background:var(--mark);width:18px!important;height:18px;border-radius:50%;margin-top:3px;padding:0}
+#sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .2s;z-index:20;max-height:52vh;overflow:auto;box-shadow:0 -10px 30px #0008}
+#sheet.open{transform:none}
+#sheet h3{margin:0 0 10px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.f{margin:10px 0}.f label{display:block;color:var(--mute);font-size:12px;margin-bottom:5px}
+.f input,.f textarea{width:100%;background:#0f0f13;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px}
+.chips,.btns{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 10px;border-radius:20px;border:1px solid var(--line);background:#0f0f13;font-size:14px}
+.chip.key{background:var(--pink);border-color:var(--pink);color:#fff}
+.sw{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid transparent}
+.sw.on{border-color:#fff}
+.hint{color:var(--mute);font-size:12px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 14px;border-radius:12px;z-index:30;display:none;max-width:90vw;text-align:center}
+#list{padding:16px;overflow:auto}
+#list a{display:block;padding:14px;margin-bottom:8px;background:var(--panel);border-radius:12px;color:var(--text);text-decoration:none}
+#list small{color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><b id="title">Студія</b><small id="sub">завантаження…</small></div>
+  <button id="bStyle" title="Стиль усіх субтитрів">Aa</button>
+  <button class="pri" id="bSend">Надіслати правки</button>
+</header>
+<div id="stage"><div id="player"><div id="demoBg"><div>Демо без відео</div><label><button onclick="document.getElementById('file').click()">Обрати відео з телефону</button></label><input type="file" id="file" accept="video/*" hidden></div><video id="vid" playsinline webkit-playsinline preload="auto" hidden></video><div id="ov"></div></div></div>
+<div id="ctrl">
+  <button id="bBack">−1с</button>
+  <button class="pri" id="bPlay" style="min-width:64px">▶</button>
+  <button id="bFwd">+1с</button>
+  <span id="time">0:00.0 / 0:00</span>
+  <button id="bZo">−</button><button id="bZi">+</button>
+</div>
+<div id="tools">
+  <button data-add="mark">📍 Мітка</button>
+  <button data-add="cut">✂️ Вирізати</button>
+  <button data-add="card">🔤 Картка</button>
+  <button data-add="zoom">🔍 Наїзд</button>
+  <button data-add="sound">🔊 Звук</button>
+  <button id="bUndo">↶ Назад</button>
+</div>
+<div id="tlWrap"><div id="tl"><div id="tlIn"></div></div><div id="labels"></div><div id="playhead"></div></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script>
+// ===== Налаштування стилю: ОДНАКОВІ з scripts/common.py =====
+const STYLE={W:1080,H:1920,PALETTE:["#FF4FA3","#FFE14D","#B8FF3D","#4FD8FF"],PRESETS:["outline","box","color","karaoke"],
+  MIX:["outline","box","outline","color","karaoke","box","color","outline"],SUB_SIZE:80,SUB_OUTLINE:6,SUB_Y:1270,SUB_MARGIN:90,BOX_PAD:14,
+  HOOK_SIZE:64,HOOK_Y:300,HOOK_PAD:22,NOTE_SIZE:54,NOTE_Y:470,NOTE_PAD:18};
+const PRESET_NAMES={outline:"Обводка",box:"Плашка",color:"Колір",karaoke:"Караоке"};
+const SOUND_NAMES={pop:"Поп",whoosh:"Вжух",ding:"Дзвін"};
+const DEMO=/*DEMO*/null;
+const $=s=>document.querySelector(s);
+const vid=$("#vid"),ov=$("#ov"),tl=$("#tl"),tlIn=$("#tlIn"),sheet=$("#sheet");
+const ROWS=[["mark","Мітки"],["zoom","Наїзди"],["card","Картки"],["sub","Субтитри"],["sound","Звуки"],["cut","Вирізи"]];
+let P=null,PID=null,pps=60,cur=0,playing=false,useVideo=false,sel=null,undo=[],lastFrame=0,lastKey="",progScroll=-1,saveT=null;
+
+function toast(m,ms=2200){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
+function fmt(t){t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return m+":"+(s<10?"0":"")+s.toFixed(1)}
+function r3(x){return Math.round(x*1000)/1000}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function store(k,v){try{v===undefined?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+
+// ===== Завантаження =====
+async function boot(){
+  const q=new URLSearchParams(location.search);PID=q.get("p");
+  if(PID){
+    try{const r=await fetch("projects/"+encodeURIComponent(PID)+"/project.json?"+Date.now());if(!r.ok)throw 0;start(await r.json(),true);return}
+    catch(e){toast("Проєкт не знайдено. Можливо, сайт ще оновлюється — спробуйте за хвилину.",5000)}
+  }
+  try{const r=await fetch("projects/index.json?"+Date.now());if(r.ok){const list=await r.json();if(list.length&&!PID){showList(list);return}}}catch(e){}
+  if(DEMO){start(JSON.parse(JSON.stringify(DEMO)),false)}else{$("#sub").textContent="поки немає роликів";toast("Поки немає роликів. Напишіть у Claude Code: «Змонтуй <посилання на відео>»",6000)}
+}
+function showList(list){
+  document.body.innerHTML='<header><div class="ttl"><b>Мої ролики</b><small>оберіть проєкт</small></div></header><div id="list"></div>';
+  document.getElementById("list").innerHTML=list.map(i=>`<a href="?p=${encodeURIComponent(i.id)}"><b>${esc(i.title||i.id)}</b><br><small>${esc(i.id)} · ${esc(i.status||"")}</small></a>`).join("");
+}
+function start(p,real){
+  const saved=load("studio:"+p.id);let restored=false;
+  if(saved){try{const s=JSON.parse(saved);if(s.version===p.version){p=s;restored=true}}catch(e){}}
+  P=p;P.cards=P.cards||[];P.zooms=P.zooms||[];P.sounds=P.sounds||[];P.cuts=P.cuts||[];P.marks=P.marks||[];P.phrases=P.phrases||[];
+  $("#title").textContent=P.title||P.id;$("#sub").textContent=(real?P.id:"демо")+" · "+fmt(P.duration);
+  if(real&&P.video){useVideo=true;vid.hidden=false;$("#demoBg").style.display="none";vid.src="projects/"+encodeURIComponent(P.id)+"/"+P.video;}
+  if(restored)toast("Відновлено ваші незбережені правки");
+  buildTimeline();seek(0);requestAnimationFrame(loop);
+}
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;vid.src=URL.createObjectURL(f);vid.hidden=false;useVideo=true;$("#demoBg").style.display="none";
+  vid.onloadedmetadata=()=>{if(vid.duration&&Math.abs(vid.duration-P.duration)>1){P.duration=r3(vid.duration);buildTimeline()}seek(0)}};
+
+// ===== Відтворення =====
+function keptAt(t){for(const c of P.cuts)if(t>=c.s&&t<c.e)return c.e;return null}
+function seek(t,fromScroll){cur=Math.min(Math.max(0,t),P.duration);if(useVideo&&Math.abs(vid.currentTime-cur)>0.04)vid.currentTime=cur;if(!fromScroll)scrollTo(cur);render()}
+function play(){if(playing)return pause();if(cur>=P.duration-0.05)seek(0);playing=true;$("#bPlay").textContent="❚❚";lastFrame=performance.now();if(useVideo){vid.play().catch(()=>{})}}
+function pause(){playing=false;$("#bPlay").textContent="▶";if(useVideo)vid.pause()}
+function loop(now){
+  if(playing){
+    if(useVideo){cur=vid.currentTime}else{cur+=(now-lastFrame)/1000}
+    lastFrame=now;const j=keptAt(cur);if(j!==null){cur=j;if(useVideo)vid.currentTime=j}
+    if(cur>=P.duration||(useVideo&&vid.ended)){cur=P.duration;pause()}
+    scrollTo(cur);render();
+  }
+  requestAnimationFrame(loop);
+}
+function scrollTo(t){const x=Math.round(t*pps);if(Math.abs(tl.scrollLeft-x)>=1){progScroll=x;tl.scrollLeft=x}}
+let touching=false;
+tl.addEventListener("touchstart",()=>{touching=true;if(playing)pause()},{passive:true});
+tl.addEventListener("touchend",()=>{touching=false},{passive:true});
+tl.addEventListener("mousedown",()=>{if(playing)pause()});
+tl.addEventListener("scroll",()=>{if(Math.abs(tl.scrollLeft-progScroll)<1&&!touching)return;progScroll=-1;if(playing)pause();seek(tl.scrollLeft/pps,true)},{passive:true});
+
+// ===== Накладки (як у фінальному рендері) =====
+function phraseColor(i){const ph=P.phrases[i];if(ph.color)return ph.color;const st=ph.style||"outline";let n=0;for(let k=0;k<i;k++)if((P.phrases[k].style||"outline")===st)n++;const off=Math.max(0,STYLE.PRESETS.indexOf(st));return STYLE.PALETTE[(n+off)%STYLE.PALETTE.length]}
+function zoomAt(t){let z=1;for(const q of P.zooms){const r=Math.min(0.3,(q.e-q.s)/3);const a=Math.min(1,Math.max(0,(t-q.s)/r))*Math.min(1,Math.max(0,(q.e-t)/r));z+=((q.scale||1.12)-1)*a}return z}
+function render(){
+  $("#time").textContent=fmt(cur)+" / "+fmt(P.duration);
+  const w=$("#player").clientWidth,u=w/STYLE.W;
+  const z=zoomAt(cur);(useVideo?vid:$("#demoBg")).style.transform=z>1.001?`scale(${z})`:"";
+  const inCut=keptAt(cur)!==null;let html="",key="";
+  if(!inCut){
+    P.phrases.forEach((ph,i)=>{
+      if(cur<ph.s||cur>=ph.e)return;const st=ph.style||"outline",col=phraseColor(i);
+      let active=-1;if(st==="karaoke"){ph.words.forEach((w,k)=>{if(cur>=w.s-0.02)active=k});if(active<0)active=0}
+      key+=i+":"+active+"|";
+      const words=ph.words.map((w,k)=>{const t=esc(w.w);
+        if(st==="karaoke")return k===active?`<span style="color:${col}">${t}</span>`:t;
+        if(st==="outline")return w.key?`<span style="color:${col}">${t}</span>`:t;
+        if(st==="color")return w.key?`<span style="color:#fff">${t}</span>`:t;return t}).join(" ");
+      const base=`left:${STYLE.SUB_MARGIN*u}px;right:${STYLE.SUB_MARGIN*u}px;top:${STYLE.SUB_Y*u}px;font-size:${STYLE.SUB_SIZE*u}px;--sw:${STYLE.SUB_OUTLINE*2*u}px;--bp:${STYLE.BOX_PAD*u}px`;
+      const anim=(st==="karaoke"&&active>0)?"animation:none;":"";
+      if(st==="box")html+=`<div class="osb" style="${base}"><span class="in" style="${anim}"><span class="bx" style="background:${col}">${words}</span></span></div>`;
+      else html+=`<div class="osb st" style="${base};${st==="color"?"color:"+col:""}"><span class="in" style="${anim}">${words}</span></div>`;
+    });
+    P.cards.forEach((c,j)=>{if(cur<c.s||cur>=c.e)return;key+="c"+j+"|";
+      const hook=c.kind==="hook",sz=(hook?STYLE.HOOK_SIZE:STYLE.NOTE_SIZE)*u,pad=(hook?STYLE.HOOK_PAD:STYLE.NOTE_PAD)*u,top=(hook?STYLE.HOOK_Y:STYLE.NOTE_Y)*u;
+      const bg=hook?"#fff":(c.color||STYLE.PALETTE[j%STYLE.PALETTE.length]);
+      html+=`<div class="ocd" style="top:${top-pad}px;padding:0 ${80*u}px"><span style="font-size:${sz}px;background:${bg};padding:${pad}px">${esc(c.text)}</span></div>`});
+  }
+  key+=w;if(key!==lastKey){ov.innerHTML=html;lastKey=key}
+}
+
+// ===== Таймлайн =====
+function buildTimeline(){
+  const half=tl.clientWidth/2;tlIn.style.width=(P.duration*pps+tl.clientWidth)+"px";
+  let h="";const step=pps>=80?1:pps>=35?2:5;
+  for(let s=0;s<=P.duration;s+=step)h+=`<div class="ruler" style="left:${half+s*pps}px">${s}с</div>`;
+  const top={};ROWS.forEach(([k],i)=>top[k]=22+i*31);
+  const it=(cls,s,e,i,label,kind)=>`<div class="it ${cls}${sel&&sel.kind===kind&&sel.i===i?" sel":""}" data-k="${kind}" data-i="${i}" style="left:${half+s*pps}px;width:${Math.max(6,(e-s)*pps-2)}px;top:${top[ROWSOF[kind]]}px">${label}</div>`;
+  P.phrases.forEach((p,i)=>h+=it("sub",p.s,p.e,i,esc(p.words.map(w=>w.w).join(" ")),"phrase"));
+  P.cards.forEach((c,i)=>h+=it("card",c.s,c.e,i,esc(c.text),"card"));
+  P.zooms.forEach((z,i)=>h+=it("zoom",z.s,z.e,i,"×"+(z.scale||1.12),"zoom"));
+  P.sounds.forEach((s,i)=>h+=it("snd",s.t-0.18,s.t+0.18,i,"♪","sound"));
+  P.cuts.forEach((c,i)=>h+=it("cut",c.s,c.e,i,"✂","cut"));
+  P.marks.forEach((m,i)=>h+=it("mark",m.t-0.15,m.t+0.15,i,"","mark"));
+  tlIn.innerHTML=h;
+  $("#labels").innerHTML=ROWS.map(([k,n],i)=>`<div style="top:${22+i*31}px">${n}</div>`).join("");
+  scrollTo(cur);
+}
+const ROWSOF={phrase:"sub",card:"card",zoom:"zoom",sound:"sound",cut:"cut",mark:"mark"};
+tlIn.addEventListener("click",e=>{const el=e.target.closest(".it");if(!el)return;select(el.dataset.k,+el.dataset.i)});
+
+// ===== Редагування =====
+function snap(){undo.push(JSON.stringify(P));if(undo.length>60)undo.shift()}
+function changed(){buildTimeline();lastKey="";render();clearTimeout(saveT);saveT=setTimeout(()=>store("studio:"+P.id,JSON.stringify(P)),400)}
+function listOf(kind){return{phrase:P.phrases,card:P.cards,zoom:P.zooms,sound:P.sounds,cut:P.cuts,mark:P.marks}[kind]}
+function sortAll(){P.phrases.sort((a,b)=>a.s-b.s);P.cards.sort((a,b)=>a.s-b.s);P.zooms.sort((a,b)=>a.s-b.s);P.sounds.sort((a,b)=>a.t-b.t);P.cuts.sort((a,b)=>a.s-b.s);P.marks.sort((a,b)=>a.t-b.t)}
+function select(kind,i){sel={kind,i};pause();const o=listOf(kind)[i];seek(o.t!==undefined?o.t:o.s+0.01);buildTimeline();openSheet()}
+function closeSheet(){sheet.classList.remove("open");sel=null;buildTimeline()}
+function nudge(field,d){const o=listOf(sel.kind)[sel.i];snap();
+  if(field==="move"){if(o.t!==undefined)o.t=r3(Math.max(0,o.t+d));else{o.s=r3(Math.max(0,o.s+d));o.e=r3(o.e+d);if(o.words)o.words.forEach(w=>{w.s=r3(w.s+d);w.e=r3(w.e+d)})}}
+  else{o[field]=r3(Math.max(0,o[field]+d));if(o.e-o.s<0.15){if(field==="s")o.s=r3(o.e-0.15);else o.e=r3(o.s+0.15)}}
+  const keep=o;sortAll();sel.i=listOf(sel.kind).indexOf(keep);seek(o.t!==undefined?o.t:o.s+0.01);changed();openSheet()}
+function del(){snap();listOf(sel.kind).splice(sel.i,1);changed();closeSheet();toast("Видалено")}
+function timeBtns(hasRange){
+  return `<div class="f"><label>Посунути</label><div class="btns"><button onclick="nudge('move',-0.5)">−0,5с</button><button onclick="nudge('move',-0.1)">−0,1с</button><button onclick="nudge('move',0.1)">+0,1с</button><button onclick="nudge('move',0.5)">+0,5с</button></div></div>`+
+  (hasRange?`<div class="f"><label>Початок / кінець</label><div class="btns"><button onclick="nudge('s',-0.1)">◀ поч.</button><button onclick="nudge('s',0.1)">поч. ▶</button><button onclick="nudge('e',-0.1)">◀ кін.</button><button onclick="nudge('e',0.1)">кін. ▶</button></div></div>`:"")}
+function openSheet(){
+  const o=listOf(sel.kind)[sel.i];let h="";
+  const head=(t)=>`<h3>${t}<button onclick="closeSheet()">Готово</button></h3>`;
+  if(sel.kind==="phrase"){const st=o.style||"outline",col=phraseColor(sel.i);
+    h=head("Субтитр · "+fmt(o.s))+
+    `<div class="f"><label>Текст (виправте помилки)</label><input id="phText" value="${esc(o.words.map(w=>w.w).join(" "))}" onchange="setPhraseText(this.value)"></div>`+
+    `<div class="f"><label>Ключове слово — торкніться, щоб виділити кольором</label><div class="chips">${o.words.map((w,k)=>`<button class="chip${w.key?" key":""}" onclick="toggleKey(${k})">${esc(w.w)}</button>`).join("")}</div></div>`+
+    `<div class="f"><label>Стиль</label><div class="btns">${STYLE.PRESETS.map(p=>`<button class="${p===st?"on":""}" onclick="setPh('style','${p}')">${PRESET_NAMES[p]}</button>`).join("")}</div></div>`+
+    `<div class="f"><label>Колір</label><div class="btns"><button class="${o.color?"":"on"}" onclick="setPh('color',null)">Авто</button>${STYLE.PALETTE.map(c=>`<button class="sw${o.color===c?" on":""}" style="background:${c}" onclick="setPh('color','${c}')"></button>`).join("")}</div></div>`+
+    timeBtns(true)+
+    `<div class="f btns"><button onclick="cutRange()">✂️ Вирізати цей шматок відео</button><button onclick="del()">Прибрати субтитр</button></div>`;
+  }else if(sel.kind==="card"){
+    h=head("Картка · "+fmt(o.s))+`<div class="f"><label>Текст</label><input value="${esc(o.text)}" onchange="setO('text',this.value)"></div>`+
+    `<div class="f"><label>Вигляд</label><div class="btns"><button class="${o.kind==="hook"?"on":""}" onclick="setO('kind','hook')">Хук (зверху, білий)</button><button class="${o.kind!=="hook"?"on":""}" onclick="setO('kind','note')">Теза (кольорова)</button></div></div>`+timeBtns(true)+`<div class="f"><button onclick="del()">Видалити картку</button></div>`;
+  }else if(sel.kind==="zoom"){
+    h=head("Наїзд · "+fmt(o.s))+`<div class="f"><label>Сила</label><div class="btns">${[1.08,1.12,1.2,1.3].map(z=>`<button class="${(o.scale||1.12)===z?"on":""}" onclick="setO('scale',${z})">×${z}</button>`).join("")}</div></div>`+timeBtns(true)+`<div class="f"><button onclick="del()">Видалити наїзд</button></div>`;
+  }else if(sel.kind==="sound"){
+    h=head("Звук · "+fmt(o.t))+`<div class="f"><label>Звук</label><div class="btns">${Object.keys(SOUND_NAMES).map(n=>`<button class="${o.name===n?"on":""}" onclick="setO('name','${n}')">${SOUND_NAMES[n]}</button>`).join("")}</div></div>`+timeBtns(false)+`<div class="f"><button onclick="del()">Видалити звук</button></div>`;
+  }else if(sel.kind==="cut"){
+    h=head("Виріз · "+fmt(o.s)+"–"+fmt(o.e))+`<p class="hint">Цей шматок не потрапить у фінальне відео (у перегляді він пропускається).</p>`+timeBtns(true)+`<div class="f"><button onclick="del()">Повернути шматок</button></div>`;
+  }else if(sel.kind==="mark"){
+    h=head("Мітка «тут не так» · "+fmt(o.t))+`<div class="f"><label>Що виправити? (Claude прочитає)</label><textarea id="markNote" rows="3" onchange="setO('note',this.value)" placeholder="напр.: тут прибрати слово, додати наїзд, інший звук">${esc(o.note||"")}</textarea></div>`+timeBtns(false)+`<div class="f"><button onclick="del()">Видалити мітку</button></div>`;
+  }
+  sheet.innerHTML=h;sheet.classList.add("open");
+}
+function setO(f,v){snap();listOf(sel.kind)[sel.i][f]=v;changed();openSheet()}
+function setPh(f,v){snap();const o=P.phrases[sel.i];if(v===null)delete o[f];else o[f]=v;P.style="custom";changed();openSheet()}
+function toggleKey(k){snap();const w=P.phrases[sel.i].words[k];if(w.key)delete w.key;else w.key=true;changed();openSheet()}
+function setPhraseText(txt){const o=P.phrases[sel.i];const parts=txt.trim().split(/\s+/).filter(Boolean);if(!parts.length)return del();snap();
+  if(parts.length===o.words.length){parts.forEach((w,k)=>o.words[k].w=w)}
+  else{const s=o.words[0].s,e=o.words[o.words.length-1].e,d=(e-s)/parts.length;o.words=parts.map((w,k)=>({w,s:r3(s+k*d),e:r3(s+(k+1)*d)}))}
+  changed();openSheet()}
+function cutRange(){const o=P.phrases[sel.i];snap();P.cuts.push({s:o.s,e:o.e});P.phrases.splice(sel.i,1);sortAll();changed();closeSheet();toast("Шматок вирізано")}
+function addAt(kind){pause();snap();const t=r3(cur),D=P.duration;let o;
+  if(kind==="mark"){o={t,note:""};P.marks.push(o)}
+  if(kind==="cut"){o={s:t,e:r3(Math.min(D,t+0.5))};P.cuts.push(o)}
+  if(kind==="card"){o={s:t,e:r3(Math.min(D,t+2)),text:"Текст картки",kind:"note"};P.cards.push(o)}
+  if(kind==="zoom"){o={s:t,e:r3(Math.min(D,t+1.5)),scale:1.12};P.zooms.push(o)}
+  if(kind==="sound"){o={t,name:"pop"};P.sounds.push(o)}
+  sortAll();const k=kind==="sound"?"sound":kind;changed();sel={kind:k,i:listOf(k).indexOf(o)};buildTimeline();openSheet();
+  if(kind==="mark")setTimeout(()=>{const n=$("#markNote");n&&n.focus()},250)}
+document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addAt(b.dataset.add));
+$("#bUndo").onclick=()=>{if(!undo.length)return toast("Нічого скасовувати");P=JSON.parse(undo.pop());sheet.classList.remove("open");sel=null;changed();toast("Скасовано")};
+$("#bPlay").onclick=play;$("#bBack").onclick=()=>{pause();seek(cur-1)};$("#bFwd").onclick=()=>{pause();seek(cur+1)};
+$("#bZi").onclick=()=>{pps=Math.min(240,pps*1.5);buildTimeline()};$("#bZo").onclick=()=>{pps=Math.max(12,pps/1.5);buildTimeline()};
+$("#bStyle").onclick=()=>{pause();sel=null;sheet.innerHTML=`<h3>Стиль усіх субтитрів<button onclick="sheet.classList.remove('open')">Готово</button></h3><p class="hint">«Мікс» чергує стилі й кольори — око не звикає. Окрему фразу можна змінити, торкнувшись її на таймлайні.</p><div class="btns"><button class="${P.style==="mix"?"on":""}" onclick="allStyle('mix')">Мікс</button>${STYLE.PRESETS.map(p=>`<button class="${P.style===p?"on":""}" onclick="allStyle('${p}')">${PRESET_NAMES[p]}</button>`).join("")}</div>`;sheet.classList.add("open")};
+function allStyle(s){snap();P.style=s;P.phrases.forEach((ph,i)=>{ph.style=s==="mix"?STYLE.MIX[i%STYLE.MIX.length]:s;delete ph.color});changed();$("#bStyle").click()}
+
+// ===== Надіслати правки в Claude =====
+$("#bSend").onclick=async()=>{pause();sortAll();
+  const marks=P.marks.filter(m=>m.note&&m.note.trim()).map(m=>`- ${fmt(m.t)} — ${m.note.trim()}`).join("\n");
+  const clean=JSON.parse(JSON.stringify(P));
+  const msg=`ПРАВКИ ${P.id}\n${marks?"Мітки «тут не так»:\n"+marks+"\n":""}Застосуй project.json нижче, виправ мітки й зроби фінальний рендер.\n\`\`\`json\n${JSON.stringify(clean)}\n\`\`\``;
+  let ok=false;try{await navigator.clipboard.writeText(msg);ok=true}catch(e){}
+  sheet.innerHTML=`<h3>${ok?"Скопійовано ✅":"Скопіюйте текст"}<button onclick="sheet.classList.remove('open')">Готово</button></h3>
+  <p>Відкрийте <b>Claude → Code</b> → сесію з цим роликом → вставте й надішліть.</p>${ok?"":`<textarea id="cp" rows="6" style="width:100%">${esc(msg)}</textarea><p class="hint">Торкніться поля → «Вибрати все» → «Скопіювати».</p>`}
+  <p class="hint">Мітки: ${P.marks.length} · вирізи: ${P.cuts.length} · фраз: ${P.phrases.length}</p>`;sheet.classList.add("open");
+  if(!ok){const c=$("#cp");c.focus();c.select()}};
+window.addEventListener("resize",()=>{if(P){buildTimeline();lastKey="";render()}});
+boot();
+</script>
+</body>
+</html>
