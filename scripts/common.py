@@ -179,3 +179,12 @@ def concat_graph(intervals, has_audio, vtail, atail):
 
 
 COVER = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={FPS}"
+
+# «Проф. якість» (project["look"] == "pro"): шумодав → апскейл lanczos → різкість → м'яка S-крива, глибина, віньєтка
+PRO_VIDEO = (f"hqdn3d=1.2:1.2:5:5,scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},"
+             f"setsar=1,fps={FPS},cas=0.8,unsharp=5:5:0.5:5:5:0,"
+             "curves=master='0/0 0.15/0.125 0.5/0.5 0.85/0.88 1/1',eq=saturation=1.02,vibrance=intensity=0.05,"
+             "vignette=angle=PI/5,deband")
+# голос «як у студії»: прибрати гул і бубніння, додати розбірливості, прибрати свист, зрівняти динаміку
+PRO_AUDIO = ("equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=2.5,treble=g=1.5:f=9000,deesser,"
+             "acompressor=threshold=-20dB:ratio=3:attack=10:release=150:makeup=2")

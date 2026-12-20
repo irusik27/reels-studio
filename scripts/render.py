@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (ROOT, RAW, SOUNDS, W, H, FPS, PALETTE, DARK, FONT_NAME, SUB_SIZE, SUB_OUTLINE, SUB_Y,
                     SUB_MARGIN, BOX_PAD, HOOK_SIZE, HOOK_Y, NOTE_SIZE, NOTE_Y, POP_MS, SOUND_VOLUME,
                     COVER, load_project, project_dir, update_index, phrase_color, kept_intervals,
-                    make_mapper, probe, concat_graph, WIN_W, WIN_Y, WIN_BORDER, MEME_DB)
+                    make_mapper, probe, concat_graph, PRO_VIDEO, PRO_AUDIO, WIN_W, WIN_Y, WIN_BORDER, MEME_DB)
 from prep import download
 
 SOUND_DEFS = {
@@ -172,8 +172,8 @@ def insert_graph(p, m, first_input):
 
 def main():
     pid = sys.argv[1]
-    crf = int(sys.argv[2]) if len(sys.argv) > 2 else 21
     p = load_project(pid)
+    crf = int(sys.argv[2]) if len(sys.argv) > 2 else (18 if p.get("look") == "pro" else 21)
     src = None
     d = os.path.join(RAW, pid)
     if os.path.isdir(d):
@@ -191,11 +191,12 @@ def main():
     os.makedirs(d, exist_ok=True)
     build_ass(p, kept, os.path.join(ROOT, ass_rel))
 
-    vtail = COVER
+    pro = p.get("look") == "pro"
+    vtail = PRO_VIDEO if pro else COVER
     z = zoom_expr(p, kept)
     if z:
         vtail += f",zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih*0.4-(ih/zoom*0.4)':d=1:s={W}x{H}:fps={FPS}"
-    atail = "aresample=48000,highpass=f=80,afftdn=nf=-25,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo"
+    atail = "aresample=48000,highpass=f=80,afftdn=nf=-25," + (PRO_AUDIO + "," if pro else "") + "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo"
     graph = concat_graph(source_intervals(p, kept), has_audio, vtail, atail)
 
     inputs, mix = ["-i", src], []
@@ -220,8 +221,8 @@ def main():
 
     out = os.path.join(project_dir(pid), "final.mp4")
     cmd = ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", graph, "-map", "[vout]", "-map", amap,
-           "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-r", str(FPS),
-           "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out]
+           "-c:v", "libx264", "-preset", "medium" if pro else "veryfast", "-crf", str(crf), "-r", str(FPS),
+           "-c:a", "aac", "-b:a", "192k" if pro else "160k", "-movflags", "+faststart", out]
     subprocess.run(cmd, check=True, cwd=ROOT)
     size = os.path.getsize(out) / 1e6
     if size > 90 and crf < 30:
