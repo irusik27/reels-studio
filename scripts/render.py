@@ -11,7 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (ROOT, RAW, SOUNDS, W, H, FPS, PALETTE, DARK, FONT_NAME, SUB_SIZE, SUB_OUTLINE, SUB_Y,
                     SUB_MARGIN, BOX_PAD, HOOK_SIZE, HOOK_Y, NOTE_SIZE, NOTE_Y, POP_MS, SOUND_VOLUME,
-                    COVER_UP, COVER_HD, load_project, project_dir, update_index, phrase_color, kept_intervals,
+                    CLEAN, load_project, project_dir, update_index, phrase_color, kept_intervals,
                     make_mapper, probe, concat_graph, ink, card_color, PRO_VIDEO, PRO_AUDIO, WIN_W, WIN_Y, WIN_BORDER, MEME_DB)
 from prep import download
 from music import MUSIC, ensure_music
@@ -225,7 +225,7 @@ def music_graph(p, m, kept, first_input):
 def main():
     pid = sys.argv[1]
     p = load_project(pid)
-    crf = int(sys.argv[2]) if len(sys.argv) > 2 else (18 if p.get("look") == "pro" else 19)
+    crf = int(sys.argv[2]) if len(sys.argv) > 2 else 17
     src = None
     d = os.path.join(RAW, pid)
     if os.path.isdir(d):
@@ -243,11 +243,9 @@ def main():
     os.makedirs(d, exist_ok=True)
     build_ass(p, kept, os.path.join(ROOT, ass_rel))
 
-    pro = p.get("look") == "pro"
-    wh = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
-                         "-of", "csv=p=0", src], capture_output=True, text=True).stdout.strip().split(",")
-    src_w = min(int(x) for x in wh if x.isdigit()) if any(x.isdigit() for x in wh) else 0  # коротка сторона
-    vtail = PRO_VIDEO if pro else (COVER_UP if src_w < W else COVER_HD)
+    pro = p.get("look") == "pro"                    # фільтри картинки + голос «студія»
+    pro_audio = p.get("look") in ("pro", "clean")  # clean: чиста картинка, голос «студія»
+    vtail = PRO_VIDEO if pro else CLEAN
     z = zoom_expr(p, kept)
     if z:
         vtail += f",zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih*0.4-(ih/zoom*0.4)':d=1:s={W}x{H}:fps={FPS}"
@@ -255,7 +253,7 @@ def main():
     bw = [(a_, b_) for a_, b_ in bw if b_ - a_ > 0.1]
     if bw:  # чорно-білі фрагменти (до субтитрів і вставок — вони лишаються кольоровими)
         vtail += ",hue=s=0:enable='" + "+".join(f"between(t,{a_:.3f},{b_:.3f})" for a_, b_ in bw) + "'"
-    atail = "aresample=48000,highpass=f=80,afftdn=nf=-25," + (PRO_AUDIO + "," if pro else "") + "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo"
+    atail = "aresample=48000,highpass=f=80,afftdn=nf=-25," + (PRO_AUDIO + "," if pro_audio else "") + "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo"
     graph = concat_graph(source_intervals(p, kept), has_audio, vtail, atail)
 
     inputs, mix = ["-i", src], []
@@ -286,7 +284,7 @@ def main():
     out = os.path.join(project_dir(pid), "final.mp4")
     cmd = ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", graph, "-map", "[vout]", "-map", amap,
            "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-r", str(FPS),
-           "-c:a", "aac", "-b:a", "192k" if pro else "160k", "-movflags", "+faststart", out]
+           "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
     subprocess.run(cmd, check=True, cwd=ROOT)
     size = os.path.getsize(out) / 1e6
     if size > 90 and crf < 30:
