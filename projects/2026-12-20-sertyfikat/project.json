@@ -745,38 +745,6 @@
    "name": "pop"
   },
   {
-   "t": 1.21,
-   "name": "whoosh"
-  },
-  {
-   "t": 6.01,
-   "name": "pop"
-  },
-  {
-   "t": 9.05,
-   "name": "whoosh"
-  },
-  {
-   "t": 17.47,
-   "name": "pop"
-  },
-  {
-   "t": 18.23,
-   "name": "whoosh"
-  },
-  {
-   "t": 24.25,
-   "name": "whoosh"
-  },
-  {
-   "t": 29.25,
-   "name": "whoosh"
-  },
-  {
-   "t": 31.31,
-   "name": "pop"
-  },
-  {
    "t": 32.69,
    "name": "ding"
   }
@@ -784,6 +752,7 @@
  "cuts": [],
  "marks": [],
  "inserts": [],
- "version": 3,
- "look": "pro"
+ "version": 4,
+ "look": "pro",
+ "theme": "st"
 }
