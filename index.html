@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:"StudioFont";src:url("fonts/Montserrat-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
-:root{--bg:#0f0f13;--panel:#1a1a21;--line:#2a2a33;--text:#f2f2f5;--mute:#8a8a96;--pink:#ff4fa3;--sub:#ff4fa3;--card:#3cc6c0;--zoom:#9b7bff;--snd:#6fd36f;--cut:#ff5a5a;--mark:#ffd34d;--ins:#ff9f43}
+:root{--bg:#0f0f13;--panel:#1a1a21;--line:#2a2a33;--text:#f2f2f5;--mute:#8a8a96;--pink:#ff4fa3;--sub:#ff4fa3;--card:#3cc6c0;--zoom:#9b7bff;--snd:#6fd36f;--cut:#ff5a5a;--mark:#ffd34d;--ins:#ff9f43;--bw:#b9b9c4}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -40,7 +40,7 @@ header .ttl small{color:var(--mute)}
 #time{font-variant-numeric:tabular-nums;color:var(--mute);min-width:96px;text-align:center;font-size:13px}
 #tools{display:flex;gap:6px;padding:0 8px 6px;overflow-x:auto;scrollbar-width:none}
 #tools button{flex:0 0 auto;padding:7px 10px;font-size:13px}
-#tlWrap{position:relative;height:240px;border-top:1px solid var(--line);background:#121217;flex:0 0 auto}
+#tlWrap{position:relative;height:270px;border-top:1px solid var(--line);background:#121217;flex:0 0 auto}
 #tl{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #tl::-webkit-scrollbar{display:none}
 #tlIn{position:relative;height:100%}
@@ -54,6 +54,7 @@ header .ttl small{color:var(--mute)}
 .it.snd{background:var(--snd);width:22px!important;text-align:center;padding:0}
 .it.cut{background:repeating-linear-gradient(45deg,#ff5a5a,#ff5a5a 5px,#ff5a5a88 5px,#ff5a5a88 10px);color:#fff}
 .it.ins{background:var(--ins)}
+.it.bw{background:repeating-linear-gradient(90deg,#eee,#eee 6px,#777 6px,#777 12px);color:#111}
 .it.mark{background:var(--mark);width:18px!important;height:18px;border-radius:50%;margin-top:3px;padding:0}
 #sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .2s;z-index:20;max-height:52vh;overflow:auto;box-shadow:0 -10px 30px #0008}
 #sheet.open{transform:none}
@@ -95,6 +96,7 @@ header .ttl small{color:var(--mute)}
   <button data-add="card">🔤 Картка</button>
   <button data-add="zoom">🔍 Наїзд</button>
   <button data-add="sound">🔊 Звук</button>
+  <button data-add="bw">⚫ ЧБ</button>
   <button id="bIns">🎞 Вставка</button>
   <button id="bUndo">↶ Назад</button>
 </div>
@@ -111,7 +113,7 @@ const SOUND_NAMES={pop:"Поп",whoosh:"Вжух",ding:"Дзвін"};
 const DEMO=/*DEMO*/null;
 const $=s=>document.querySelector(s);
 const vid=$("#vid"),ov=$("#ov"),tl=$("#tl"),tlIn=$("#tlIn"),sheet=$("#sheet");
-const ROWS=[["mark","Мітки"],["zoom","Наїзди"],["card","Картки"],["ins","Вставки"],["sub","Субтитри"],["sound","Звуки"],["cut","Вирізи"]];
+const ROWS=[["mark","Мітки"],["zoom","Наїзди"],["card","Картки"],["ins","Вставки"],["sub","Субтитри"],["sound","Звуки"],["bw","ЧБ"],["cut","Вирізи"]];
 let MEMES=[],P=null,PID=null,pps=60,cur=0,playing=false,useVideo=false,sel=null,undo=[],lastFrame=0,lastKey="",progScroll=-1,saveT=null;
 
 function toast(m,ms=2200){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",ms)}
@@ -141,7 +143,7 @@ function showList(list){
 function start(p,real){
   const saved=load("studio:"+p.id);let restored=false;
   if(saved){try{const s=JSON.parse(saved);if(s.version===p.version){p=s;restored=true}}catch(e){}}
-  P=p;P.cards=P.cards||[];P.zooms=P.zooms||[];P.sounds=P.sounds||[];P.cuts=P.cuts||[];P.marks=P.marks||[];P.phrases=P.phrases||[];P.inserts=P.inserts||[];
+  P=p;P.cards=P.cards||[];P.zooms=P.zooms||[];P.sounds=P.sounds||[];P.cuts=P.cuts||[];P.marks=P.marks||[];P.phrases=P.phrases||[];P.inserts=P.inserts||[];P.bw=P.bw||[];
   $("#title").textContent=P.title||P.id;$("#sub").textContent=(real?P.id:"демо")+" · "+fmt(P.duration);
   if(real&&P.video){useVideo=true;vid.hidden=false;$("#demoBg").style.display="none";vid.src="projects/"+encodeURIComponent(P.id)+"/"+P.video;}
   if(restored)toast("Відновлено ваші незбережені правки");
@@ -177,7 +179,8 @@ function zoomAt(t){let z=1;for(const q of P.zooms){const r=Math.min(0.3,(q.e-q.s
 function render(){
   $("#time").textContent=fmt(cur)+" / "+fmt(P.duration);
   const w=$("#player").clientWidth,u=w/STYLE.W;
-  const z=zoomAt(cur);(useVideo?vid:$("#demoBg")).style.transform=z>1.001?`scale(${z})`:"";
+  const z=zoomAt(cur),tgt=useVideo?vid:$("#demoBg");tgt.style.transform=z>1.001?`scale(${z})`:"";
+  const gray=P.bw.some(b=>cur>=b.s&&cur<b.e)?"grayscale(1)":"";if(tgt.style.filter!==gray)tgt.style.filter=gray;
   const inCut=keptAt(cur)!==null;let html="",key="";
   if(!inCut){
     P.phrases.forEach((ph,i)=>{
@@ -230,20 +233,21 @@ function buildTimeline(){
   P.inserts.forEach((o,i)=>{const mm=memeOf(o.src);h+=it("ins",o.s,o.e,i,(o.mode==="window"?"▣ ":"■ ")+esc(mm?mm.emotion:o.src.replace(/^.*\//,"")),"insert")});
   P.zooms.forEach((z,i)=>h+=it("zoom",z.s,z.e,i,"×"+(z.scale||1.12),"zoom"));
   P.sounds.forEach((s,i)=>h+=it("snd",s.t-0.18,s.t+0.18,i,"♪","sound"));
+  P.bw.forEach((b,i)=>h+=it("bw",b.s,b.e,i,"ЧБ","bw"));
   P.cuts.forEach((c,i)=>h+=it("cut",c.s,c.e,i,"✂","cut"));
   P.marks.forEach((m,i)=>h+=it("mark",m.t-0.15,m.t+0.15,i,"","mark"));
   tlIn.innerHTML=h;
   $("#labels").innerHTML=ROWS.map(([k,n],i)=>`<div style="top:${22+i*31}px">${n}</div>`).join("");
   scrollTo(cur);
 }
-const ROWSOF={phrase:"sub",card:"card",insert:"ins",zoom:"zoom",sound:"sound",cut:"cut",mark:"mark"};
+const ROWSOF={phrase:"sub",card:"card",insert:"ins",bw:"bw",zoom:"zoom",sound:"sound",cut:"cut",mark:"mark"};
 tlIn.addEventListener("click",e=>{const el=e.target.closest(".it");if(!el)return;select(el.dataset.k,+el.dataset.i)});
 
 // ===== Редагування =====
 function snap(){undo.push(JSON.stringify(P));if(undo.length>60)undo.shift()}
 function changed(){buildTimeline();lastKey="";render();clearTimeout(saveT);saveT=setTimeout(()=>store("studio:"+P.id,JSON.stringify(P)),400)}
-function listOf(kind){return{phrase:P.phrases,card:P.cards,insert:P.inserts,zoom:P.zooms,sound:P.sounds,cut:P.cuts,mark:P.marks}[kind]}
-function sortAll(){P.phrases.sort((a,b)=>a.s-b.s);P.cards.sort((a,b)=>a.s-b.s);P.inserts.sort((a,b)=>a.s-b.s);P.zooms.sort((a,b)=>a.s-b.s);P.sounds.sort((a,b)=>a.t-b.t);P.cuts.sort((a,b)=>a.s-b.s);P.marks.sort((a,b)=>a.t-b.t)}
+function listOf(kind){return{phrase:P.phrases,card:P.cards,insert:P.inserts,bw:P.bw,zoom:P.zooms,sound:P.sounds,cut:P.cuts,mark:P.marks}[kind]}
+function sortAll(){P.phrases.sort((a,b)=>a.s-b.s);P.cards.sort((a,b)=>a.s-b.s);P.inserts.sort((a,b)=>a.s-b.s);P.bw.sort((a,b)=>a.s-b.s);P.zooms.sort((a,b)=>a.s-b.s);P.sounds.sort((a,b)=>a.t-b.t);P.cuts.sort((a,b)=>a.s-b.s);P.marks.sort((a,b)=>a.t-b.t)}
 function select(kind,i){sel={kind,i};pause();const o=listOf(kind)[i];seek(o.t!==undefined?o.t:o.s+0.01);buildTimeline();openSheet()}
 function closeSheet(){sheet.classList.remove("open");sel=null;buildTimeline()}
 function nudge(field,d){const o=listOf(sel.kind)[sel.i];snap();
@@ -278,6 +282,8 @@ function openSheet(){
     h=head("Наїзд · "+fmt(o.s))+`<div class="f"><label>Сила</label><div class="btns">${[1.08,1.12,1.2,1.3].map(z=>`<button class="${(o.scale||1.12)===z?"on":""}" onclick="setO('scale',${z})">×${z}</button>`).join("")}</div></div>`+timeBtns(true)+`<div class="f"><button onclick="del()">Видалити наїзд</button></div>`;
   }else if(sel.kind==="sound"){
     h=head("Звук · "+fmt(o.t))+`<div class="f"><label>Звук</label><div class="btns">${Object.keys(SOUND_NAMES).map(n=>`<button class="${o.name===n?"on":""}" onclick="setO('name','${n}')">${SOUND_NAMES[n]}</button>`).join("")}</div></div>`+timeBtns(false)+`<div class="f"><button onclick="del()">Видалити звук</button></div>`;
+  }else if(sel.kind==="bw"){
+    h=head("Чорно-білий · "+fmt(o.s)+"–"+fmt(o.e))+`<p class="hint">Відео в цьому шматку буде чорно-білим, субтитри й картки — кольорові.</p>`+timeBtns(true)+`<div class="f"><button onclick="del()">Повернути колір</button></div>`;
   }else if(sel.kind==="cut"){
     h=head("Виріз · "+fmt(o.s)+"–"+fmt(o.e))+`<p class="hint">Цей шматок не потрапить у фінальне відео (у перегляді він пропускається).</p>`+timeBtns(true)+`<div class="f"><button onclick="del()">Повернути шматок</button></div>`;
   }else if(sel.kind==="mark"){
@@ -299,6 +305,7 @@ function addAt(kind){pause();snap();const t=r3(cur),D=P.duration;let o;
   if(kind==="card"){o={s:t,e:r3(Math.min(D,t+2)),text:"Текст картки",kind:"note"};P.cards.push(o)}
   if(kind==="zoom"){o={s:t,e:r3(Math.min(D,t+1.5)),scale:1.12};P.zooms.push(o)}
   if(kind==="sound"){o={t,name:"pop"};P.sounds.push(o)}
+  if(kind==="bw"){o={s:t,e:r3(Math.min(D,t+2))};P.bw.push(o)}
   sortAll();const k=kind==="sound"?"sound":kind;changed();sel={kind:k,i:listOf(k).indexOf(o)};buildTimeline();openSheet();
   if(kind==="mark")setTimeout(()=>{const n=$("#markNote");n&&n.focus()},250)}
 document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addAt(b.dataset.add));

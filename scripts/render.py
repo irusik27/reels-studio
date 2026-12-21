@@ -196,6 +196,10 @@ def main():
     z = zoom_expr(p, kept)
     if z:
         vtail += f",zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih*0.4-(ih/zoom*0.4)':d=1:s={W}x{H}:fps={FPS}"
+    bw = [(m(b["s"]), m(b["e"])) for b in p.get("bw", [])]
+    bw = [(a_, b_) for a_, b_ in bw if b_ - a_ > 0.1]
+    if bw:  # чорно-білі фрагменти (до субтитрів і вставок — вони лишаються кольоровими)
+        vtail += ",hue=s=0:enable='" + "+".join(f"between(t,{a_:.3f},{b_:.3f})" for a_, b_ in bw) + "'"
     atail = "aresample=48000,highpass=f=80,afftdn=nf=-25," + (PRO_AUDIO + "," if pro else "") + "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo"
     graph = concat_graph(source_intervals(p, kept), has_audio, vtail, atail)
 
