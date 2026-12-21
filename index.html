@@ -107,7 +107,12 @@ header .ttl small{color:var(--mute)}
 // ===== Налаштування стилю: ОДНАКОВІ з scripts/common.py =====
 const STYLE={W:1080,H:1920,PALETTE:["#FF4FA3","#FFE14D","#B8FF3D","#4FD8FF"],PRESETS:["outline","box","color","karaoke"],
   MIX:["outline","box","outline","color","karaoke","box","color","outline"],SUB_SIZE:80,SUB_OUTLINE:6,SUB_Y:1270,SUB_MARGIN:90,BOX_PAD:14,
-  HOOK_SIZE:64,HOOK_Y:300,HOOK_PAD:22,NOTE_SIZE:54,NOTE_Y:1040,NOTE_PAD:18,WIN_W:540,WIN_Y:110,WIN_BORDER:8};
+  HOOK_SIZE:64,HOOK_Y:300,HOOK_PAD:22,NOTE_SIZE:54,NOTE_Y:1040,NOTE_PAD:18,WIN_W:540,WIN_Y:110,WIN_BORDER:8,
+  THEMES:{neon:{text:["#FF4FA3","#FFE14D","#B8FF3D","#4FD8FF"],plate:["#FF4FA3","#FFE14D","#B8FF3D","#4FD8FF"],hook:"#FFFFFF",dark:"#111111"},
+    st:{text:["#E8C35A","#E8343F"],plate:["#0E5E3C","#B5162B","#D4AF37","#FFFFFF"],hook:"#0E5E3C",dark:"#0B3D2A"}}};
+function theme(){return STYLE.THEMES[P.theme]||STYLE.THEMES.neon}
+function ink(bg){const h=bg.replace("#","");const[r,g,b]=[0,2,4].map(k=>parseInt(h.substr(k,2),16)/255);return .2126*r+.7152*g+.0722*b>.45?theme().dark:"#FFFFFF"}
+function cardColor(j){const c=P.cards[j];if(c.kind==="hook")return c.color||theme().hook;const pl=theme().plate;return c.color||pl[j%pl.length]}
 const PRESET_NAMES={outline:"Обводка",box:"Плашка",color:"Колір",karaoke:"Караоке"};
 const SOUND_NAMES={pop:"Поп",whoosh:"Вжух",ding:"Дзвін"};
 const DEMO=/*DEMO*/null;
@@ -174,7 +179,7 @@ tl.addEventListener("mousedown",()=>{if(playing)pause()});
 tl.addEventListener("scroll",()=>{if(Math.abs(tl.scrollLeft-progScroll)<1&&!touching)return;progScroll=-1;if(playing)pause();seek(tl.scrollLeft/pps,true)},{passive:true});
 
 // ===== Накладки (як у фінальному рендері) =====
-function phraseColor(i){const ph=P.phrases[i];if(ph.color)return ph.color;const st=ph.style||"outline";let n=0;for(let k=0;k<i;k++)if((P.phrases[k].style||"outline")===st)n++;const off=Math.max(0,STYLE.PRESETS.indexOf(st));return STYLE.PALETTE[(n+off)%STYLE.PALETTE.length]}
+function phraseColor(i){const ph=P.phrases[i];if(ph.color)return ph.color;const st=ph.style||"outline";let n=0;for(let k=0;k<i;k++)if((P.phrases[k].style||"outline")===st)n++;const off=Math.max(0,STYLE.PRESETS.indexOf(st));const pal=theme()[st==="box"?"plate":"text"];return pal[(n+off)%pal.length]}
 function zoomAt(t){let z=1;for(const q of P.zooms){const r=Math.min(0.3,(q.e-q.s)/3);const a=Math.min(1,Math.max(0,(t-q.s)/r))*Math.min(1,Math.max(0,(q.e-t)/r));z+=((q.scale||1.12)-1)*a}return z}
 function render(){
   $("#time").textContent=fmt(cur)+" / "+fmt(P.duration);
@@ -193,13 +198,13 @@ function render(){
         if(st==="color")return w.key?`<span style="color:#fff">${t}</span>`:t;return t}).join(" ");
       const base=`left:${STYLE.SUB_MARGIN*u}px;right:${STYLE.SUB_MARGIN*u}px;top:${STYLE.SUB_Y*u}px;font-size:${STYLE.SUB_SIZE*u}px;--sw:${STYLE.SUB_OUTLINE*2*u}px;--bp:${STYLE.BOX_PAD*u}px`;
       const anim=(st==="karaoke"&&active>0)?"animation:none;":"";
-      if(st==="box")html+=`<div class="osb" style="${base}"><span class="in" style="${anim}"><span class="bx" style="background:${col}">${words}</span></span></div>`;
+      if(st==="box")html+=`<div class="osb" style="${base}"><span class="in" style="${anim}"><span class="bx" style="background:${col};color:${ink(col)}">${words}</span></span></div>`;
       else html+=`<div class="osb st" style="${base};${st==="color"?"color:"+col:""}"><span class="in" style="${anim}">${words}</span></div>`;
     });
     P.cards.forEach((c,j)=>{if(cur<c.s||cur>=c.e)return;key+="c"+j+"|";
       const hook=c.kind==="hook",sz=(hook?STYLE.HOOK_SIZE:STYLE.NOTE_SIZE)*u,pad=(hook?STYLE.HOOK_PAD:STYLE.NOTE_PAD)*u,top=(hook?STYLE.HOOK_Y:STYLE.NOTE_Y)*u;
-      const bg=hook?"#fff":(c.color||STYLE.PALETTE[j%STYLE.PALETTE.length]);
-      html+=`<div class="ocd" style="top:${top-pad}px;padding:0 ${80*u}px"><span style="font-size:${sz}px;background:${bg};padding:${pad}px">${esc(c.text)}</span></div>`});
+      const bg=cardColor(j);
+      html+=`<div class="ocd" style="top:${top-pad}px;padding:0 ${80*u}px"><span style="font-size:${sz}px;background:${bg};color:${ink(bg)};padding:${pad}px">${esc(c.text)}</span></div>`});
   }
   key+=w;if(key!==lastKey){ov.innerHTML=html;lastKey=key}
   syncInsert(inCut);
@@ -267,7 +272,7 @@ function openSheet(){
     `<div class="f"><label>Текст (виправте помилки)</label><input id="phText" value="${esc(o.words.map(w=>w.w).join(" "))}" onchange="setPhraseText(this.value)"></div>`+
     `<div class="f"><label>Ключове слово — торкніться, щоб виділити кольором</label><div class="chips">${o.words.map((w,k)=>`<button class="chip${w.key?" key":""}" onclick="toggleKey(${k})">${esc(w.w)}</button>`).join("")}</div></div>`+
     `<div class="f"><label>Стиль</label><div class="btns">${STYLE.PRESETS.map(p=>`<button class="${p===st?"on":""}" onclick="setPh('style','${p}')">${PRESET_NAMES[p]}</button>`).join("")}</div></div>`+
-    `<div class="f"><label>Колір</label><div class="btns"><button class="${o.color?"":"on"}" onclick="setPh('color',null)">Авто</button>${STYLE.PALETTE.map(c=>`<button class="sw${o.color===c?" on":""}" style="background:${c}" onclick="setPh('color','${c}')"></button>`).join("")}</div></div>`+
+    `<div class="f"><label>Колір</label><div class="btns"><button class="${o.color?"":"on"}" onclick="setPh('color',null)">Авто</button>${[...new Set([...theme().text,...theme().plate])].map(c=>`<button class="sw${o.color===c?" on":""}" style="background:${c}" onclick="setPh('color','${c}')"></button>`).join("")}</div></div>`+
     timeBtns(true)+
     `<div class="f btns"><button onclick="cutRange()">✂️ Вирізати цей шматок відео</button><button onclick="del()">Прибрати субтитр</button></div>`;
   }else if(sel.kind==="card"){

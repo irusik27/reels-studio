@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (ROOT, RAW, SOUNDS, W, H, FPS, PALETTE, DARK, FONT_NAME, SUB_SIZE, SUB_OUTLINE, SUB_Y,
                     SUB_MARGIN, BOX_PAD, HOOK_SIZE, HOOK_Y, NOTE_SIZE, NOTE_Y, POP_MS, SOUND_VOLUME,
                     COVER, load_project, project_dir, update_index, phrase_color, kept_intervals,
-                    make_mapper, probe, concat_graph, PRO_VIDEO, PRO_AUDIO, WIN_W, WIN_Y, WIN_BORDER, MEME_DB)
+                    make_mapper, probe, concat_graph, ink, card_color, PRO_VIDEO, PRO_AUDIO, WIN_W, WIN_Y, WIN_BORDER, MEME_DB)
 from prep import download
 from music import MUSIC, ensure_music
 
@@ -90,7 +90,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             continue
         if style == "box":
             txt = " ".join(esc(x["w"]) for x in mid_ok)
-            ev.append(f"Dialogue: 1,{ts(s)},{ts(e)},Box,,0,0,0,,{pop[:-1]}\\3c{acc}}}{txt}")
+            fg = ass_color(ink(p, phrase_color(p, i)))
+            ev.append(f"Dialogue: 1,{ts(s)},{ts(e)},Box,,0,0,0,,{pop[:-1]}\\3c{acc}\\c{fg}}}{txt}")
         elif style == "color":
             txt = " ".join((f"{{\\c{white}}}{esc(x['w'])}{{\\c{acc}}}" if x.get("key") else esc(x["w"])) for x in mid_ok)
             ev.append(f"Dialogue: 1,{ts(s)},{ts(e)},Sub,,0,0,0,,{pop[:-1]}\\c{acc}}}{txt}")
@@ -102,11 +103,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         if e - s < 0.2:
             continue
         anim = "{\\fscx80\\fscy80\\t(0,160,\\fscx100\\fscy100)\\fad(0,150)}"
-        if c.get("kind") == "hook":
-            ev.append(f"Dialogue: 2,{ts(s)},{ts(e)},Hook,,0,0,0,,{anim}{esc(c['text'])}")
-        else:
-            col = ass_color(c.get("color") or PALETTE[j % len(PALETTE)])
-            ev.append(f"Dialogue: 2,{ts(s)},{ts(e)},Note,,0,0,0,,{anim[:-1]}\\3c{col}}}{esc(c['text'])}")
+        bg = card_color(p, j)
+        col, fg = ass_color(bg), ass_color(ink(p, bg))
+        sty = "Hook" if c.get("kind") == "hook" else "Note"
+        ev.append(f"Dialogue: 2,{ts(s)},{ts(e)},{sty},,0,0,0,,{anim[:-1]}\\3c{col}\\c{fg}}}{esc(c['text'])}")
     with open(path, "w", encoding="utf-8") as f:
         f.write(head + "\n".join(ev) + "\n")
 

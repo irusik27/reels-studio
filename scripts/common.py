@@ -22,6 +22,16 @@ FPS = 30
 PALETTE = ["#FF4FA3", "#FFE14D", "#B8FF3D", "#4FD8FF"]
 DARK = "#111111"
 
+# Колірні теми ролика (поле project["theme"]; немає поля — "neon"). ОДНАКОВІ з STYLE.THEMES в index.html.
+# text — акценти тексту (обводка/колір/караоке), plate — плашки (box, тези), hook — плашка хука, dark — темний текст
+THEMES = {
+    "neon": {"text": PALETTE, "plate": PALETTE, "hook": "#FFFFFF", "dark": DARK},
+    # брендбук ST Clinic: білий, червоний, оксамитовий зелений, золото
+    "st": {"text": ["#E8C35A", "#E8343F"], "plate": ["#0E5E3C", "#B5162B", "#D4AF37", "#FFFFFF"],
+           "hook": "#0E5E3C", "dark": "#0B3D2A"},
+}
+DEFAULT_THEME = "st"   # для нових роликів (prep.py)
+
 PRESETS = ["outline", "box", "color", "karaoke"]
 MIX_ORDER = ["outline", "box", "outline", "color", "karaoke", "box", "color", "outline"]
 
@@ -101,15 +111,35 @@ def update_index(p, status):
         json.dump(items, f, ensure_ascii=False, indent=1)
 
 
+def theme(p):
+    return THEMES.get(p.get("theme"), THEMES["neon"])
+
+
+def ink(p, bg):
+    """Колір тексту на плашці bg: темний на світлій, білий на темній."""
+    h = bg.lstrip("#")
+    r, g, b = (int(h[k:k + 2], 16) / 255 for k in (0, 2, 4))
+    return theme(p)["dark"] if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 else "#FFFFFF"
+
+
+def card_color(p, j):
+    c = p["cards"][j]
+    if c.get("kind") == "hook":
+        return c.get("color") or theme(p)["hook"]
+    pl = theme(p)["plate"]
+    return c.get("color") or pl[j % len(pl)]
+
+
 def phrase_color(p, i):
-    """Колір акценту фрази: явний ph["color"] або по колу серед фраз того ж стилю."""
+    """Колір акценту фрази: явний ph["color"] або по колу серед фраз того ж стилю (box — з плашок теми)."""
     ph = p["phrases"][i]
     if ph.get("color"):
         return ph["color"]
     st = ph.get("style", "outline")
+    pal = theme(p)["plate" if st == "box" else "text"]
     n = sum(1 for x in p["phrases"][:i] if x.get("style", "outline") == st)
     off = PRESETS.index(st) if st in PRESETS else 0
-    return PALETTE[(n + off) % len(PALETTE)]
+    return pal[(n + off) % len(pal)]
 
 
 def kept_intervals(duration, cuts):

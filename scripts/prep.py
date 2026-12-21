@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (RAW, COVER, MIX_ORDER, probe, concat_graph, save_project,
+from common import (DEFAULT_THEME, RAW, COVER, MIX_ORDER, probe, concat_graph, save_project,
                     update_index, project_dir)
 
 MED_PROMPT = ("Лікар фізичної та реабілітаційної медицини. Міофасціальний масаж, тейпування, "
@@ -143,7 +143,7 @@ def main():
                     "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", os.path.join(d, "proxy.mp4")], check=True)
 
     p = {"id": a.id, "title": a.title or a.id, "source": a.source if not os.path.exists(a.source) else "",
-         "segments": segments, "duration": total, "video": "proxy.mp4", "style": "mix",
+         "segments": segments, "duration": total, "video": "proxy.mp4", "style": "mix", "theme": DEFAULT_THEME,
          "phrases": make_phrases(pw), "cards": [], "zooms": [], "sounds": [], "cuts": [], "marks": [], "inserts": [],
          "version": 1}
     low = [w for w in words if w.get("p", 1) < 0.5]
