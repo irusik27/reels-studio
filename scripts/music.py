@@ -2,7 +2,7 @@
 
 Треки (sounds/music_<name>.wav, 48 кГц стерео, вирівняні до −14 LUFS):
   drama — драматичний акцент: удар литавр + тривожний мінорний акорд струнних, ~8 с (грає з початку на кожному шматку)
-  happy — веселий фон: укулеле-перебір C–G–Am–F, бас, плескання, дзвіночки, 120 уд/хв, 32 с (зациклюється)
+  happy — світлий мелодійний фон: електропіаніно C–Am–F–G, пед, бас, «флейта», 100 уд/хв, 38 с (зациклюється)
 Запуск вручну: python3 scripts/music.py  (render.py сам створює треки, якщо їх немає)
 """
 import os
@@ -59,18 +59,6 @@ def reverb(x, mix=0.25):
     return (1 - mix) * x + mix * y / 2
 
 
-def pluck(f, dur, bright=0.5):
-    """Karplus–Strong: щипок струни (укулеле)."""
-    n, p = int(dur * SR), max(2, int(SR / f))
-    buf = (np.random.rand(p).astype(np.float32) * 2 - 1)
-    out = np.zeros(n, dtype=np.float32)
-    damp = 0.996 - (1 - bright) * 0.01
-    for i in range(n):
-        out[i] = buf[i % p]
-        buf[i % p] = damp * 0.5 * (buf[i % p] + buf[(i + 1) % p])
-    return out
-
-
 def place(track, x, at):
     i = int(at * SR)
     j = min(len(track), i + len(x))
@@ -107,45 +95,60 @@ def make_drama(dur=8.0):
     return out
 
 
-def make_happy(bars=16, bpm=120):
-    beat = 60 / bpm
-    dur = bars * 4 * beat
+def epiano(f, dur, vel=1.0):
+    """М'яке електропіаніно (FM, як Rhodes без «дзвону»): тихий удар, тепле згасання."""
     n = int(dur * SR)
+    t = np.arange(n) / SR
+    idx = 0.9 * vel * np.exp(-t * 3.0) + 0.15
+    x = np.sin(2 * np.pi * f * t + idx * np.sin(2 * np.pi * f * t))
+    e = np.minimum(1, t / 0.008) * np.exp(-t * 1.3) * np.minimum(1, (dur - t) / 0.15)
+    return (vel * x * e).astype(np.float32)
+
+
+def flute(f, dur):
+    """Ніжна мелодія: синус з легким вібрато і м'якою атакою."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.0 * t) * np.minimum(1, t / 0.4)
+    ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    x = np.sin(ph) + 0.12 * np.sin(2 * ph)
+    e = np.minimum(1, t / 0.06) * np.minimum(1, (dur - t) / 0.12) * (0.85 + 0.15 * np.exp(-t * 2))
+    return (x * e).astype(np.float32)
+
+
+def make_happy(bars=16, bpm=100):
+    """Світла мелодійна тема: електропіаніно C–Am–F–G, тихий пед, м'який бас, «флейта». Без ударних."""
+    beat = 60 / bpm
+    n = int(bars * 4 * beat * SR)
+    t = np.arange(n) / SR
     out = np.zeros(n, dtype=np.float32)
-    prog = [("C4", "E4", "G4", "C3"), ("G3", "B3", "D4", "G2"), ("A3", "C4", "E4", "A2"), ("F3", "A3", "C4", "F2")]
-    rng = np.random.default_rng(7)
-    np.random.seed(7)
-    cache = {}
-
-    def pl(note, d, b):
-        k = (note, round(d, 2), b)
-        if k not in cache:
-            cache[k] = pluck(hz(note), d, b)
-        return cache[k]
-
-    pattern = [0, 1, 2, 1, 0, 2, 1, 2]  # перебір восьмими
+    prog = [(("E3", "G3", "C4", "E4"), "C2"), (("E3", "A3", "C4", "E4"), "A1"),
+            (("F3", "A3", "C4", "F4"), "F1"), (("D3", "G3", "B3", "D4"), "G1")]
     for bar in range(bars):
-        c1, c2, c3, bass = prog[bar % 4]
-        chord = [c1, c2, c3]
+        chord, bass = prog[bar % 4]
         t0 = bar * 4 * beat
-        for k, idx in enumerate(pattern):
-            at = t0 + k * beat / 2 + rng.uniform(0, 0.006)
-            place(out, 0.33 * pl(chord[idx], 0.9, 0.6), at)
-        for b in (0, 2):  # бас
-            place(out, 0.55 * pl(bass, 1.2, 0.3), t0 + b * beat)
-        for b in (1, 3):  # плескання
-            m = int(0.12 * SR)
-            tt = np.arange(m) / SR
-            clap = (np.random.rand(m) * 2 - 1) * np.exp(-tt * 40)
-            place(out, (0.18 * clap).astype(np.float32), t0 + b * beat)
-        if bar >= 4 and bar % 2 == 0:  # дзвіночки — проста мелодія
-            mel = ["E5", "G5", "A5", "G5"] if bar % 4 == 0 else ["D5", "E5", "C5", "D5"]
-            for k, note in enumerate(mel):
-                m = int(0.8 * SR)
-                tt = np.arange(m) / SR
-                bell = (np.sin(2 * np.pi * hz(note) * tt) + 0.3 * np.sin(2 * np.pi * hz(note) * 2.76 * tt)) * np.exp(-tt * 5)
-                place(out, (0.12 * bell).astype(np.float32), t0 + k * beat)
-    return reverb(out, 0.2)
+        for at, vel in [(0, 0.9), (1.5, 0.45), (3, 0.55)]:  # акорд: раз … і-два … чотири
+            for k, note in enumerate(chord):
+                place(out, 0.16 * epiano(hz(note), 2.2, vel), t0 + at * beat + k * 0.012)
+        bt = np.arange(int(4 * beat * SR)) / SR  # бас: синус + октава, на весь такт
+        fb = hz(bass)
+        be = np.minimum(1, bt / 0.03) * np.exp(-bt * 0.5) * np.minimum(1, (4 * beat - bt) / 0.1)
+        place(out, (0.32 * (np.sin(2 * np.pi * fb * bt) + 0.5 * np.sin(4 * np.pi * fb * bt)) * be).astype(np.float32), t0)
+        pad = sum(np.sin(2 * np.pi * hz(x) * bt) for x in chord) / 4  # тихий пед під акордом
+        pe = np.minimum(1, bt / 0.8) * np.minimum(1, (4 * beat - bt) / 0.6)
+        place(out, (0.07 * pad * pe).astype(np.float32), t0)
+    phrase_a = [[("E5", 2), ("D5", 1), ("C5", 1)], [("C5", 2), ("E5", 1), ("A4", 1)],
+                [("A4", 1.5), ("C5", 0.5), ("F5", 2)], [("D5", 3)]]
+    phrase_b = [[("E5", 1), ("G5", 1), ("E5", 1), ("C5", 1)], [("E5", 2), ("D5", 1), ("C5", 1)],
+                [("A4", 1), ("C5", 1), ("D5", 1), ("C5", 1)], [("B4", 2), ("D5", 2)]]
+    melody = phrase_a + phrase_b + phrase_a  # такти 4–15, перші 4 — вступ
+    for i, notes in enumerate(melody):
+        at = (4 + i) * 4 * beat
+        for note, ln in notes:
+            place(out, 0.2 * flute(hz(note), ln * beat * 0.95), at)
+            at += ln * beat
+    out = lowpass(out, 2800)
+    return reverb(out, 0.3)
 
 
 def save(x, name):
