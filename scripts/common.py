@@ -209,6 +209,11 @@ def concat_graph(intervals, has_audio, vtail, atail):
 
 
 COVER = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={FPS}"
+# Фінальний рендер (без «pro»): апскейл lanczos + різкість. Вихідник менший за 1080 (стиснутий месенджером/завантаженням) —
+# легкий шумодав від «квадратиків» і сильніша різкість; повноцінний 1080+ — лише легка різкість. Колір не змінюється.
+COVER_UP = (f"hqdn3d=1.2:1.2:5:5,scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},"
+            f"setsar=1,fps={FPS},cas=0.8,unsharp=5:5:0.5:5:5:0")
+COVER_HD = f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},setsar=1,fps={FPS},cas=0.4"
 
 # «Проф. якість» (project["look"] == "pro"): шумодав → апскейл lanczos → різкість → м'яка S-крива, глибина, віньєтка
 PRO_VIDEO = (f"hqdn3d=1.2:1.2:5:5,scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},"
