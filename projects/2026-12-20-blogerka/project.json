@@ -1143,7 +1143,7 @@
   }
  ],
  "inserts": [],
- "version": 4,
+ "version": 5,
  "bw": [
   {
    "s": 0,
@@ -1161,5 +1161,11 @@
    "s": 42.36,
    "e": 44.54
   }
- ]
+ ],
+ "music": {
+  "bw": "drama",
+  "color": "happy",
+  "volume": 0.1,
+  "fade_out": 2.0
+ }
 }

@@ -14,6 +14,7 @@ from common import (ROOT, RAW, SOUNDS, W, H, FPS, PALETTE, DARK, FONT_NAME, SUB_
                     COVER, load_project, project_dir, update_index, phrase_color, kept_intervals,
                     make_mapper, probe, concat_graph, PRO_VIDEO, PRO_AUDIO, WIN_W, WIN_Y, WIN_BORDER, MEME_DB)
 from prep import download
+from music import MUSIC, ensure_music
 
 SOUND_DEFS = {
     "pop": ["-f", "lavfi", "-i", "aevalsrc=0.7*sin(2*PI*(950-5000*t)*t)*exp(-28*t):s=48000:d=0.14"],
@@ -170,6 +171,57 @@ def insert_graph(p, m, first_input):
     return inputs, vf, alabels, vlab
 
 
+def music_parts(p, m, kept):
+    """Частини музики в часі фіналу: [(s, e, track)]. Явні music.parts або автоматично з bw
+    (чорно-білі шматки — music.bw, решта — music.color)."""
+    mu = p.get("music") or {}
+    total = sum(e - s for s, e in kept)
+    if mu.get("parts"):
+        parts = [(m(x["s"]), m(x["e"]), x.get("track", "happy")) for x in mu["parts"]]
+    else:
+        parts, t = [], 0.0
+        for a, b in sorted((m(x["s"]), m(x["e"])) for x in p.get("bw", [])):
+            if b - a < 0.1:
+                continue
+            if a - t > 0.1 and mu.get("color"):
+                parts.append((t, a, mu["color"]))
+            if mu.get("bw"):
+                parts.append((a, b, mu["bw"]))
+            t = b
+        if total - t > 0.1 and mu.get("color"):
+            parts.append((t, total, mu["color"]))
+    return [(a, min(b, total), k) for a, b, k in parts if k in MUSIC and min(b, total) - a > 0.1], total
+
+
+def music_graph(p, m, kept, first_input):
+    """Фонова музика під голосом. Повертає (inputs, filters, label або None)."""
+    mu = p.get("music")
+    if not mu:
+        return [], [], None
+    parts, total = music_parts(p, m, kept)
+    if not parts:
+        return [], [], None
+    paths = ensure_music()
+    inputs, fl, labs = [], [], []
+    for k, (a, b, name) in enumerate(parts):
+        off = 0.0 if MUSIC[name]["restart"] else a % probe(paths[name])[0]
+        fin = 0.0 if a < 0.05 else 0.12            # м'який стик між треками
+        fout = 0.0 if b > total - 0.05 else 0.15
+        inputs += ["-stream_loop", "-1", "-i", paths[name]]
+        chain = f"[{first_input + k}:a]atrim=start={off:.3f}:duration={b - a + fout:.3f},asetpts=PTS-STARTPTS"
+        if fin:
+            chain += f",afade=t=in:d={fin}"
+        if fout:
+            chain += f",afade=t=out:st={b - a:.3f}:d={fout}"
+        fl.append(chain + f",adelay={int(a * 1000)}:all=1[mu{k}]")
+        labs.append(f"[mu{k}]")
+    fade = float(mu.get("fade_out", 2.0))
+    fl.append(f"{''.join(labs)}amix=inputs={len(labs)}:normalize=0:duration=longest,"
+              f"atrim=duration={total:.3f},afade=t=out:st={max(0.0, total - fade):.3f}:d={fade},"
+              f"volume={float(mu.get('volume', 0.1))}[music]")
+    return inputs, fl, "[music]"
+
+
 def main():
     pid = sys.argv[1]
     p = load_project(pid)
@@ -217,6 +269,11 @@ def main():
         graph += ";" + ";".join(ins_vf)
     graph += f";{vlab}ass={ass_rel}:fontsdir=fonts,format=yuv420p[vout]"
     mix += ins_a
+    mus_inputs, mus_fl, mus_lab = music_graph(p, m, kept, 1 + len(snd) + len(ins_inputs) // 2)
+    if mus_lab:
+        inputs += mus_inputs
+        graph += ";" + ";".join(mus_fl)
+        mix.append(mus_lab)
     if mix:
         graph += f";[a]{''.join(mix)}amix=inputs={len(mix) + 1}:normalize=0:duration=first[aout]"
         amap = "[aout]"
