@@ -158,7 +158,7 @@ async function boot(){
 }
 function showList(list){
   document.body.innerHTML='<header><div class="ttl"><b>Мої ролики</b><small>оберіть проєкт</small></div></header><div id="list"></div>';
-  document.getElementById("list").innerHTML=list.map(i=>`<a href="?p=${encodeURIComponent(i.id)}"><b>${esc(i.title||i.id)}</b><br><small>${esc(i.id)} · ${esc(i.status||"")}</small></a>`).join("");
+  document.getElementById("list").innerHTML=list.map(i=>`<a href="${i.type==="avatar"?"projects/"+encodeURIComponent(i.id)+"/final.mp4":"?p="+encodeURIComponent(i.id)}"><b>${i.type==="avatar"?"🎬 ":""}${esc(i.title||i.id)}</b><br><small>${esc(i.id)} · ${esc(i.status||"")}</small></a>`).join("");
 }
 function start(p,real){
   const saved=load("studio:"+p.id);let restored=false;

@@ -106,7 +106,8 @@ def update_index(p, status):
         with open(path, encoding="utf-8") as f:
             items = json.load(f)
     items = [i for i in items if i["id"] != p["id"]]
-    items.insert(0, {"id": p["id"], "title": p.get("title", p["id"]), "status": status})
+    items.insert(0, {"id": p["id"], "title": p.get("title", p["id"]), "status": status,
+                     **({"type": "avatar"} if "actions" in p else {})})
     with open(path, "w", encoding="utf-8") as f:
         json.dump(items, f, ensure_ascii=False, indent=1)
 
