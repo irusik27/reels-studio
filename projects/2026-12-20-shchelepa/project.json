@@ -595,7 +595,8 @@
    "s": 10.75,
    "e": 14.19,
    "text": "Стрес стискає щелепу",
-   "kind": "note"
+   "kind": "note",
+   "y": 140
   }
  ],
  "zooms": [
@@ -673,6 +674,6 @@
   }
  ],
  "inserts": [],
- "version": 3,
+ "version": 4,
  "theme": "st"
 }

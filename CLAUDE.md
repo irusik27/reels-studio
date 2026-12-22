@@ -175,7 +175,7 @@ scripts/music.py           наша музыка (синтез): drama — др�
  "duration": 4.85, "video": "proxy.mp4", "style": "mix", "theme": "st",   // theme: st (бренд) | neon (без поля)
  "phrases": [{"s":0.1,"e":0.9,"style":"outline","color":"#FFE14D (необязательно)",
               "words":[{"w":"Болить","s":0.1,"e":0.45,"key":true},{"w":"коліно?","s":0.48,"e":0.9}]}],
- "cards":  [{"s":0,"e":2.4,"text":"Чому болить коліно?","kind":"hook"}],   // kind: hook | note
+ "cards":  [{"s":0,"e":2.4,"text":"Чому болить коліно?","kind":"hook"}],   // kind: hook | note; "y": 140 — своя висота (px від верху), якщо плашка лягає на обличчя
  "zooms":  [{"s":3.2,"e":4.6,"scale":1.12}],
  "sounds": [{"t":0.05,"name":"pop"}],                  // pop | whoosh | ding
  "cuts":   [{"s":5.0,"e":5.6}],                        // доп. вырезы — в финал не попадут

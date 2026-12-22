@@ -121,7 +121,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         bg = card_color(p, j)
         col, fg = ass_color(bg), ass_color(ink(p, bg))
         sty = "Hook" if c.get("kind") == "hook" else "Note"
-        ev.append(f"Dialogue: 2,{ts(s)},{ts(e)},{sty},,0,0,0,,{anim[:-1]}\\3c{col}\\c{fg}}}{esc(c['text'])}")
+        ev.append(f"Dialogue: 2,{ts(s)},{ts(e)},{sty},,0,0,{int(c.get('y', 0))},,{anim[:-1]}\\3c{col}\\c{fg}}}{esc(c['text'])}")
     with open(path, "w", encoding="utf-8") as f:
         f.write(head + "\n".join(ev) + "\n")
 
