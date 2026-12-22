@@ -1,7 +1,7 @@
 {
  "id": "2026-12-20-shchelepa",
  "title": "Стиснута щелепа",
- "source": "",
+ "source": "https://drive.google.com/file/d/1URXf3qeleOAa4s5fmlDZiJZlMNU7gbaP/view",
  "segments": [
   [
    0.41,
@@ -689,6 +689,6 @@
   }
  ],
  "inserts": [],
- "version": 6,
+ "version": 7,
  "theme": "st"
 }

@@ -1,7 +1,7 @@
 {
  "id": "2026-12-20-mikrostrumy",
  "title": "Мікроструми перед святами",
- "source": "",
+ "source": "https://drive.google.com/file/d/1ZK8siNrmVkyyswiq2vCrWMaJEVYj9N_B/view",
  "segments": [
   [
    0.51,
@@ -9,7 +9,11 @@
   ],
   [
    18.27,
-   36.86
+   22.25
+  ],
+  [
+   27.35,
+   41.96
   ]
  ],
  "duration": 36.13,
@@ -626,6 +630,6 @@
  ],
  "marks": [],
  "inserts": [],
- "version": 5,
+ "version": 6,
  "theme": "st"
 }
