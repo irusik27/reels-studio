@@ -187,6 +187,33 @@ def insert_graph(p, m, first_input):
     return inputs, vf, alabels, vlab
 
 
+def sticker_graph(p, m, first_input, vlab):
+    """Стікери (PNG з прозорим фоном) поверх відео: поява «pop» (0.6 → 1.1 → 1), fade, легке погойдування.
+    Поля: s, e, src, x, y (центр, px кадру 1080x1920), w (ширина, px)."""
+    inputs, vf, idx = [], [], first_input
+    for k, st in enumerate(p.get("stickers", [])):
+        path = os.path.join(ROOT, st.get("src", ""))
+        if not os.path.isfile(path):
+            print(f"УВАГА: немає стікера {st.get('src')} — пропускаю")
+            continue
+        s, e = m(st["s"]), m(st["e"])
+        dur = e - s
+        if dur < 0.3:
+            continue
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{dur:.3f}", "-i", path]
+        w = int(st.get("w", 200))
+        a = "if(lt(t,0.18),0.6+0.5*t/0.18,if(lt(t,0.32),1.1-0.1*(t-0.18)/0.14,1))"
+        vf.append(f"[{idx}:v]format=rgba,scale=w='{w}*{a}':h=-1:eval=frame,"
+                  f"fade=in:st=0:d=0.2:alpha=1,fade=out:st={max(0, dur - 0.25):.3f}:d=0.25:alpha=1,"
+                  f"setpts=PTS-STARTPTS+{s:.3f}/TB[sk{k}]")
+        x, y = int(st.get("x", W // 2)), int(st.get("y", 400))
+        vf.append(f"{vlab}[sk{k}]overlay=x='{x}-w/2':y='{y}-h/2+8*sin(2*PI*(t-{s:.3f})/2.4)':eval=frame:"
+                  f"enable='between(t,{s:.3f},{e:.3f})':eof_action=pass[vs{k}]")
+        vlab = f"[vs{k}]"
+        idx += 1
+    return inputs, vf, vlab, idx - first_input
+
+
 def music_parts(p, m, kept):
     """Частини музики в часі фіналу: [(s, e, track)]. Явні music.parts або автоматично з bw
     (чорно-білі шматки — music.bw, решта — music.color)."""
@@ -284,9 +311,13 @@ def main():
     inputs += ins_inputs
     if ins_vf:
         graph += ";" + ";".join(ins_vf)
+    st_inputs, st_vf, vlab, n_st = sticker_graph(p, m, 1 + len(snd) + len(ins_inputs) // 2, vlab)
+    inputs += st_inputs
+    if st_vf:
+        graph += ";" + ";".join(st_vf)
     graph += f";{vlab}ass={ass_rel}:fontsdir=fonts,format=yuv420p[vout]"
     mix += ins_a
-    mus_inputs, mus_fl, mus_lab = music_graph(p, m, kept, 1 + len(snd) + len(ins_inputs) // 2)
+    mus_inputs, mus_fl, mus_lab = music_graph(p, m, kept, 1 + len(snd) + len(ins_inputs) // 2 + n_st)
     if mus_lab:
         inputs += mus_inputs
         graph += ";" + ";".join(mus_fl)

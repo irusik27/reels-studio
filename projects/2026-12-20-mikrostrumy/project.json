@@ -630,6 +630,40 @@
  ],
  "marks": [],
  "inserts": [],
- "version": 6,
- "theme": "st"
+ "version": 7,
+ "theme": "st",
+ "stickers": [
+  {
+   "s": 0.3,
+   "e": 3.05,
+   "src": "stickers/novyi-rik/yalynka.png",
+   "x": 955,
+   "y": 470,
+   "w": 200
+  },
+  {
+   "s": 0.55,
+   "e": 3.05,
+   "src": "stickers/novyi-rik/blyskitky.png",
+   "x": 870,
+   "y": 270,
+   "w": 130
+  },
+  {
+   "s": 32.19,
+   "e": 34.1,
+   "src": "stickers/novyi-rik/podarunok.png",
+   "x": 915,
+   "y": 640,
+   "w": 220
+  },
+  {
+   "s": 32.4,
+   "e": 34.1,
+   "src": "stickers/novyi-rik/zirky.png",
+   "x": 165,
+   "y": 580,
+   "w": 180
+  }
+ ]
 }

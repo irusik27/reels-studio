@@ -19,6 +19,7 @@ scripts/prep.py            скачать → распознать речь → 
 scripts/render.py          финальный рендер final.mp4 (с вставками-мемами)
 scripts/reference.py       анализ ролика-референса: речь, смены кадров, листы кадров, пики звука (всё в raw/)
 scripts/meme.py            добавить/удалить мем в библиотеке memes/
+stickers/<набір>/<назва>.png  стікери Ирини (AI) з прозорим фоном, напр. stickers/novyi-rik/ (ялинка, подарунок, блискітки…)
 memes/index.json           библиотека мемов: {id, file, tags, emotion, duration, has_audio}
 memes/<slug>.mp4           мем ≤3 с, 720×1280, 30 fps, звук −14 LUFS
 references/index.md        список референсов
@@ -185,6 +186,9 @@ scripts/music.py           наша музыка (синтез): drama — др�
  "cuts":   [{"s":5.0,"e":5.6}],                        // доп. вырезы — в финал не попадут
  "marks":  [{"t":5.4,"note":"тут прибрати слово"}],    // заметки Ирины «тут не так»
  "inserts":[{"s":6.1,"e":7.6,"src":"memes/zdyvuvannia-shok.mp4","mode":"full"}], // full | window
+ "stickers":[{"s":0.3,"e":3.0,"src":"stickers/novyi-rik/yalynka.png","x":955,"y":470,"w":200}],
+   // стікери PNG (прозорий фон) поверх відео: x,y — центр, w — ширина (px кадру 1080×1920); поява pop + легке погойдування.
+   // Ставити ТІЛЬКИ на вільне місце: не на обличчя, не на субтитри (y 1080–1500), не на плашки; нижче 1500 — інтерфейс Instagram
  "bw":     [{"s":8.9,"e":11.0}],                       // чёрно-белые куски видео (субтитры/карточки/вставки — цветные)
  "look": "pro",                                        // необязательно: «проф. качество» (PRO_VIDEO/PRO_AUDIO в common.py)
  "music": {"bw":"drama","color":"happy","volume":0.1,"fade_out":2.0}

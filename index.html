@@ -38,6 +38,9 @@ header .ttl small{color:var(--mute)}
 .ocd{position:absolute;left:0;right:0;display:flex;justify-content:center}
 .ocd span{display:inline-block;color:#111;text-align:center;animation:pop .16s ease-out;line-height:1.15}
 .odu{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:"DuoSans",sans-serif;font-weight:600;color:#fff;line-height:1;text-shadow:0 0 7px rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.45);animation:duoin .16s ease-out}
+.ost{position:absolute;transform:translate(-50%,-50%);animation:stpop .32s ease-out,stfloat 2.4s ease-in-out .32s infinite;pointer-events:none}
+@keyframes stpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}56%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{transform:translate(-50%,-50%) scale(1)}}
+@keyframes stfloat{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% + 8px))}}
 @keyframes duoin{from{opacity:0;transform:translate(-50%,calc(-50% + 8px))}to{opacity:1;transform:translate(-50%,-50%)}}
 @keyframes pop{from{transform:scale(.82)}to{transform:scale(1)}}
 #ctrl{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px}
@@ -160,7 +163,7 @@ function showList(list){
 function start(p,real){
   const saved=load("studio:"+p.id);let restored=false;
   if(saved){try{const s=JSON.parse(saved);if(s.version===p.version){p=s;restored=true}}catch(e){}}
-  P=p;P.cards=P.cards||[];P.zooms=P.zooms||[];P.sounds=P.sounds||[];P.cuts=P.cuts||[];P.marks=P.marks||[];P.phrases=P.phrases||[];P.inserts=P.inserts||[];P.bw=P.bw||[];
+  P=p;P.cards=P.cards||[];P.zooms=P.zooms||[];P.sounds=P.sounds||[];P.cuts=P.cuts||[];P.marks=P.marks||[];P.phrases=P.phrases||[];P.inserts=P.inserts||[];P.bw=P.bw||[];P.stickers=P.stickers||[];
   $("#title").textContent=P.title||P.id;$("#sub").textContent=(real?P.id:"демо")+" · "+fmt(P.duration);
   if(real&&P.video){useVideo=true;vid.hidden=false;$("#demoBg").style.display="none";vid.src="projects/"+encodeURIComponent(P.id)+"/"+P.video;}
   if(restored)toast("Відновлено ваші незбережені правки");
@@ -215,6 +218,8 @@ function render(){
       if(st==="box")html+=`<div class="osb" style="${base}"><span class="in" style="${anim}"><span class="bx" style="background:${col};color:${ink(col)}">${words}</span></span></div>`;
       else html+=`<div class="osb st" style="${base};${st==="color"?"color:"+col:""}"><span class="in" style="${anim}">${words}</span></div>`;
     });
+    P.stickers.forEach((t,j)=>{if(cur<t.s||cur>=t.e)return;key+="k"+j+"|";
+      html+=`<img class="ost" src="${esc(t.src)}" style="left:${(t.x||540)*u}px;top:${(t.y||400)*u}px;width:${(t.w||200)*u}px">`});
     P.cards.forEach((c,j)=>{if(cur<c.s||cur>=c.e)return;key+="c"+j+"|";
       const hook=c.kind==="hook",sz=(hook?STYLE.HOOK_SIZE:STYLE.NOTE_SIZE)*u,pad=(hook?STYLE.HOOK_PAD:STYLE.NOTE_PAD)*u,top=(c.y||(hook?STYLE.HOOK_Y:STYLE.NOTE_Y))*u;
       const bg=cardColor(j);
