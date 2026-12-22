@@ -134,8 +134,9 @@ def zoom_expr(p, kept):
         if e - s < 0.2:
             continue
         r = min(0.3, (e - s) / 3)
+        ri = 0.001 if z.get("punch") else r   # punch: наїзд миттєво на стику вирізу — ховає стрибок кадру
         k = z.get("scale", 1.12) - 1
-        terms.append(f"{k:.3f}*clip((it-{s:.3f})/{r:.3f},0,1)*clip(({e:.3f}-it)/{r:.3f},0,1)")
+        terms.append(f"{k:.3f}*clip((it-{s:.3f})/{ri:.3f},0,1)*clip(({e:.3f}-it)/{r:.3f},0,1)")
     return "1+" + "+".join(terms) if terms else None
 
 

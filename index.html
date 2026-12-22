@@ -192,7 +192,7 @@ tl.addEventListener("scroll",()=>{if(Math.abs(tl.scrollLeft-progScroll)<1&&!touc
 
 // ===== Накладки (як у фінальному рендері) =====
 function phraseColor(i){const ph=P.phrases[i];if(ph.color)return ph.color;const st=ph.style||"outline";let n=0;for(let k=0;k<i;k++)if((P.phrases[k].style||"outline")===st)n++;const off=Math.max(0,STYLE.PRESETS.indexOf(st));const pal=theme()[st==="box"?"plate":"text"];return pal[(n+off)%pal.length]}
-function zoomAt(t){let z=1;for(const q of P.zooms){const r=Math.min(0.3,(q.e-q.s)/3);const a=Math.min(1,Math.max(0,(t-q.s)/r))*Math.min(1,Math.max(0,(q.e-t)/r));z+=((q.scale||1.12)-1)*a}return z}
+function zoomAt(t){let z=1;for(const q of P.zooms){const r=Math.min(0.3,(q.e-q.s)/3),ri=q.punch?0.001:r;const a=Math.min(1,Math.max(0,(t-q.s)/ri))*Math.min(1,Math.max(0,(q.e-t)/r));z+=((q.scale||1.12)-1)*a}return z}
 function render(){
   $("#time").textContent=fmt(cur)+" / "+fmt(P.duration);
   const w=$("#player").clientWidth,u=w/STYLE.W;
