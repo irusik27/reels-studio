@@ -86,14 +86,16 @@ def to_proxy(segments, t):
     return None
 
 
-def make_phrases(words):
+def make_phrases(words, duo=True):
+    """duo=True — стиль «Два шрифти»: фрази по 2–5 слів (до 26 символів), рядки розкладаються автоматично."""
+    max_w, max_c, gap = (5, 26, 0.45) if duo else (3, 16, 0.35)
     phrases, cur = [], []
     for i, w in enumerate(words):
         cur.append(w)
         text = " ".join(x["w"] for x in cur)
         nxt = words[i + 1] if i + 1 < len(words) else None
-        end = (nxt is None or len(cur) >= 3 or len(text) >= 16 or re.search(r"[.,!?:;…]$", w["w"])
-               or (nxt["s"] - w["e"] > 0.35))
+        end = (nxt is None or len(cur) >= max_w or len(text) >= max_c or re.search(r"[.,!?:;…]$", w["w"])
+               or (nxt["s"] - w["e"] > gap))
         # не залишати прийменник/сполучник у кінці фрази
         if end and nxt is not None and len(cur) < 4 and re.fullmatch(r"(?i)(і|й|та|в|у|з|із|зі|на|до|за|від|по|для|не|що|а|але|чи|як)", w["w"]):
             end = False
@@ -104,10 +106,10 @@ def make_phrases(words):
     for i, ph in enumerate(phrases):
         ws = [{"w": x["w"], "s": x["s"], "e": x["e"]} for x in ph]
         long = [x for x in ws if len(re.sub(r"\W", "", x["w"])) >= 6]
-        if len(ws) >= 2 and long and i % 2 == 0:
+        if len(ws) >= 2 and long and i % 2 == 0 and not duo:
             max(long, key=lambda x: len(x["w"]))["key"] = True
         out.append({"s": ws[0]["s"], "e": max(ws[-1]["e"], ws[0]["s"] + 0.4),
-                    "style": MIX_ORDER[i % len(MIX_ORDER)], "words": ws})
+                    "style": "duo" if duo else MIX_ORDER[i % len(MIX_ORDER)], "words": ws})
     for a, b in zip(out, out[1:]):  # фраза висить до наступної, але не довше 0.6 с після останнього слова
         a["e"] = round(min(b["s"], a["e"] + 0.6), 3)
     return out
@@ -143,7 +145,7 @@ def main():
                     "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", os.path.join(d, "proxy.mp4")], check=True)
 
     p = {"id": a.id, "title": a.title or a.id, "source": a.source if not os.path.exists(a.source) else "",
-         "segments": segments, "duration": total, "video": "proxy.mp4", "style": "mix", "theme": DEFAULT_THEME,
+         "segments": segments, "duration": total, "video": "proxy.mp4", "style": "duo", "theme": DEFAULT_THEME,
          "phrases": make_phrases(pw), "cards": [], "zooms": [], "sounds": [], "cuts": [], "marks": [], "inserts": [],
          "version": 1}
     low = [w for w in words if w.get("p", 1) < 0.5]

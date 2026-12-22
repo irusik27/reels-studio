@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"DuoSans";src:url("fonts/Montserrat-SemiBold.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"DuoScript";src:url("fonts/GreatVibes-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"StudioFont";src:url("fonts/Montserrat-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
 :root{--bg:#0f0f13;--panel:#1a1a21;--line:#2a2a33;--text:#f2f2f5;--mute:#8a8a96;--pink:#ff4fa3;--sub:#ff4fa3;--card:#3cc6c0;--zoom:#9b7bff;--snd:#6fd36f;--cut:#ff5a5a;--mark:#ffd34d;--ins:#ff9f43;--bw:#b9b9c4}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -35,6 +37,8 @@ header .ttl small{color:var(--mute)}
 .bx{padding:0 var(--bp);-webkit-box-decoration-break:clone;box-decoration-break:clone;color:#111}
 .ocd{position:absolute;left:0;right:0;display:flex;justify-content:center}
 .ocd span{display:inline-block;color:#111;text-align:center;animation:pop .16s ease-out;line-height:1.15}
+.odu{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:"DuoSans",sans-serif;font-weight:600;color:#fff;line-height:1;text-shadow:0 0 7px rgba(0,0,0,.6),0 2px 4px rgba(0,0,0,.45);animation:duoin .16s ease-out}
+@keyframes duoin{from{opacity:0;transform:translate(-50%,calc(-50% + 8px))}to{opacity:1;transform:translate(-50%,-50%)}}
 @keyframes pop{from{transform:scale(.82)}to{transform:scale(1)}}
 #ctrl{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px}
 #time{font-variant-numeric:tabular-nums;color:var(--mute);min-width:96px;text-align:center;font-size:13px}
@@ -105,15 +109,23 @@ header .ttl small{color:var(--mute)}
 <div id="toast"></div>
 <script>
 // ===== Налаштування стилю: ОДНАКОВІ з scripts/common.py =====
-const STYLE={W:1080,H:1920,PALETTE:["#FF4FA3","#FFE14D","#B8FF3D","#4FD8FF"],PRESETS:["outline","box","color","karaoke"],
+const STYLE={W:1080,H:1920,PALETTE:["#FF4FA3","#FFE14D","#B8FF3D","#4FD8FF"],PRESETS:["outline","box","color","karaoke","duo"],
   MIX:["outline","box","outline","color","karaoke","box","color","outline"],SUB_SIZE:80,SUB_OUTLINE:6,SUB_Y:1270,SUB_MARGIN:90,BOX_PAD:14,
   HOOK_SIZE:64,HOOK_Y:300,HOOK_PAD:22,NOTE_SIZE:54,NOTE_Y:1040,NOTE_PAD:18,WIN_W:540,WIN_Y:110,WIN_BORDER:8,
   THEMES:{neon:{text:["#FF4FA3","#FFE14D","#B8FF3D","#4FD8FF"],plate:["#FF4FA3","#FFE14D","#B8FF3D","#4FD8FF"],hook:"#FFFFFF",dark:"#111111"},
-    st:{text:["#E8C35A","#E8343F"],plate:["#0E5E3C","#B5162B","#D4AF37","#FFFFFF"],hook:"#0E5E3C",dark:"#0B3D2A"}}};
+    st:{text:["#E8C35A","#E8343F"],plate:["#0E5E3C","#B5162B","#D4AF37","#FFFFFF"],hook:"#0E5E3C",dark:"#0B3D2A",script:"#F3D98B"}}};
+// «Два шрифти» — ОДНАКОВО з DUO/duo_layout() у scripts/common.py
+const DUO={size:96,script_size:190,chars:15,mid:1290,top:230,bottom:1500,margin:70};
+const DUO_OFFS={1:[0],2:[-80,80],3:[-120,0,120],4:[-130,-45,45,130]};
+function duoLines(words){const ex=words.slice(1).some(w=>w.br);const L=[];let cur=[],n=0;for(const w of words){if(cur.length&&(ex?w.br:n+1+w.w.length>DUO.chars)){L.push(cur);cur=[];n=0}cur.push(w);n+=w.w.length+(n?1:0)}if(cur.length)L.push(cur);return L}
+function duoLayout(ph){const L=duoLines(ph.words),sz=DUO.size,ss=DUO.script_size;const hs=L.map(l=>l.some(w=>w.script)?ss*.55:sz*1.1);const tot=hs.reduce((a,b)=>a+b,0);
+  const y0=ph.pos==="top"?DUO.top:Math.min(DUO.mid-tot/2,DUO.bottom-tot);const offs=DUO_OFFS[L.length]||L.map((_,k)=>[-120,0,120][k%3]);let acc=0;
+  return L.map((l,k)=>{let wd=l.reduce((a,w)=>a+w.w.length*(w.script?ss*.43:sz*.62),0)+(l.length-1)*sz*.28;const sc=Math.min(1,(STYLE.W-2*DUO.margin)/wd);wd*=sc;let x=STYLE.W/2+offs[k];const lo=DUO.margin+wd/2,hi=STYLE.W-DUO.margin-wd/2;
+    x=lo>hi?STYLE.W/2:Math.max(lo,Math.min(hi,x));const r={words:l,x:Math.round(x),y:Math.round(y0+acc+hs[k]/2),sc};acc+=hs[k];return r})}
 function theme(){return STYLE.THEMES[P.theme]||STYLE.THEMES.neon}
 function ink(bg){const h=bg.replace("#","");const[r,g,b]=[0,2,4].map(k=>parseInt(h.substr(k,2),16)/255);return .2126*r+.7152*g+.0722*b>.45?theme().dark:"#FFFFFF"}
 function cardColor(j){const c=P.cards[j];if(c.kind==="hook")return c.color||theme().hook;const pl=theme().plate;return c.color||pl[j%pl.length]}
-const PRESET_NAMES={outline:"Обводка",box:"Плашка",color:"Колір",karaoke:"Караоке"};
+const PRESET_NAMES={outline:"Обводка",box:"Плашка",color:"Колір",karaoke:"Караоке",duo:"Два шрифти"};
 const SOUND_NAMES={pop:"Поп",whoosh:"Вжух",ding:"Дзвін"};
 const DEMO=/*DEMO*/null;
 const $=s=>document.querySelector(s);
@@ -190,6 +202,8 @@ function render(){
   if(!inCut){
     P.phrases.forEach((ph,i)=>{
       if(cur<ph.s||cur>=ph.e)return;const st=ph.style||"outline",col=phraseColor(i);
+      if(st==="duo"){const scr=theme().script||"#FFE9A8";duoLayout(ph).forEach((ln,k)=>{const ls=k===0?ph.s:ln.words[0].s;if(cur<ls)return;key+="d"+i+"_"+k+"|";
+        html+=`<div class="odu" style="left:${ln.x*u}px;top:${ln.y*u}px;${cur-ls<0.18?"":"animation:none;"}">`+ln.words.map(w=>w.script?`<span style="font-family:DuoScript;font-weight:400;font-size:${DUO.script_size*u*ln.sc}px;color:${scr}">${esc(w.w)}</span>`:`<span style="font-size:${DUO.size*u*ln.sc}px">${esc(w.w)}</span>`).join(" ")+`</div>`});return}
       let active=-1;if(st==="karaoke"){ph.words.forEach((w,k)=>{if(cur>=w.s-0.02)active=k});if(active<0)active=0}
       key+=i+":"+active+"|";
       const words=ph.words.map((w,k)=>{const t=esc(w.w);
@@ -270,9 +284,12 @@ function openSheet(){
   if(sel.kind==="phrase"){const st=o.style||"outline",col=phraseColor(sel.i);
     h=head("Субтитр · "+fmt(o.s))+
     `<div class="f"><label>Текст (виправте помилки)</label><input id="phText" value="${esc(o.words.map(w=>w.w).join(" "))}" onchange="setPhraseText(this.value)"></div>`+
-    `<div class="f"><label>Ключове слово — торкніться, щоб виділити кольором</label><div class="chips">${o.words.map((w,k)=>`<button class="chip${w.key?" key":""}" onclick="toggleKey(${k})">${esc(w.w)}</button>`).join("")}</div></div>`+
+    (st==="duo"?`<div class="f"><label>Каліграфія — торкніться слова</label><div class="chips">${o.words.map((w,k)=>`<button class="chip${w.script?" key":""}" onclick="toggleW(${k},'script')">${esc(w.w)}</button>`).join("")}</div></div>`+
+      (o.words.length>1?`<div class="f"><label>Новий рядок перед словом</label><div class="chips">${o.words.slice(1).map((w,k)=>`<button class="chip${w.br?" key":""}" onclick="toggleW(${k+1},'br')">↵ ${esc(w.w)}</button>`).join("")}</div></div>`:"")+
+      `<div class="f"><label>Де</label><div class="btns"><button class="${o.pos!=="top"?"on":""}" onclick="setPh('pos',null)">На грудях</button><button class="${o.pos==="top"?"on":""}" onclick="setPh('pos','top')">Над головою</button></div></div>`
+    :`<div class="f"><label>Ключове слово — торкніться, щоб виділити кольором</label><div class="chips">${o.words.map((w,k)=>`<button class="chip${w.key?" key":""}" onclick="toggleKey(${k})">${esc(w.w)}</button>`).join("")}</div></div>`)+
     `<div class="f"><label>Стиль</label><div class="btns">${STYLE.PRESETS.map(p=>`<button class="${p===st?"on":""}" onclick="setPh('style','${p}')">${PRESET_NAMES[p]}</button>`).join("")}</div></div>`+
-    `<div class="f"><label>Колір</label><div class="btns"><button class="${o.color?"":"on"}" onclick="setPh('color',null)">Авто</button>${[...new Set([...theme().text,...theme().plate])].map(c=>`<button class="sw${o.color===c?" on":""}" style="background:${c}" onclick="setPh('color','${c}')"></button>`).join("")}</div></div>`+
+    (st==="duo"?"":`<div class="f"><label>Колір</label><div class="btns"><button class="${o.color?"":"on"}" onclick="setPh('color',null)">Авто</button>${[...new Set([...theme().text,...theme().plate])].map(c=>`<button class="sw${o.color===c?" on":""}" style="background:${c}" onclick="setPh('color','${c}')"></button>`).join("")}</div></div>`)+
     timeBtns(true)+
     `<div class="f btns"><button onclick="cutRange()">✂️ Вирізати цей шматок відео</button><button onclick="del()">Прибрати субтитр</button></div>`;
   }else if(sel.kind==="card"){
@@ -298,6 +315,7 @@ function openSheet(){
 }
 function setO(f,v){snap();listOf(sel.kind)[sel.i][f]=v;changed();openSheet()}
 function setPh(f,v){snap();const o=P.phrases[sel.i];if(v===null)delete o[f];else o[f]=v;P.style="custom";changed();openSheet()}
+function toggleW(k,f){snap();const w=P.phrases[sel.i].words[k];if(w[f])delete w[f];else w[f]=true;changed();openSheet()}
 function toggleKey(k){snap();const w=P.phrases[sel.i].words[k];if(w.key)delete w.key;else w.key=true;changed();openSheet()}
 function setPhraseText(txt){const o=P.phrases[sel.i];const parts=txt.trim().split(/\s+/).filter(Boolean);if(!parts.length)return del();snap();
   if(parts.length===o.words.length){parts.forEach((w,k)=>o.words[k].w=w)}

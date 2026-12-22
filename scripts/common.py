@@ -25,14 +25,14 @@ DARK = "#111111"
 # Колірні теми ролика (поле project["theme"]; немає поля — "neon"). ОДНАКОВІ з STYLE.THEMES в index.html.
 # text — акценти тексту (обводка/колір/караоке), plate — плашки (box, тези), hook — плашка хука, dark — темний текст
 THEMES = {
-    "neon": {"text": PALETTE, "plate": PALETTE, "hook": "#FFFFFF", "dark": DARK},
+    "neon": {"text": PALETTE, "plate": PALETTE, "hook": "#FFFFFF", "dark": DARK, "script": "#FFE9A8"},
     # брендбук ST Clinic: білий, червоний, оксамитовий зелений, золото
     "st": {"text": ["#E8C35A", "#E8343F"], "plate": ["#0E5E3C", "#B5162B", "#D4AF37", "#FFFFFF"],
-           "hook": "#0E5E3C", "dark": "#0B3D2A"},
+           "hook": "#0E5E3C", "dark": "#0B3D2A", "script": "#F3D98B"},
 }
 DEFAULT_THEME = "st"   # для нових роликів (prep.py)
 
-PRESETS = ["outline", "box", "color", "karaoke"]
+PRESETS = ["outline", "box", "color", "karaoke", "duo"]
 MIX_ORDER = ["outline", "box", "outline", "color", "karaoke", "box", "color", "outline"]
 
 FONT_NAME = "Montserrat ExtraBold"
@@ -109,6 +109,51 @@ def update_index(p, status):
     items.insert(0, {"id": p["id"], "title": p.get("title", p["id"]), "status": status})
     with open(path, "w", encoding="utf-8") as f:
         json.dump(items, f, ensure_ascii=False, indent=1)
+
+
+# ---- «Два шрифти» (style "duo"): гротеск + каліграфія, рядки драбинкою, з'являються по черзі.
+# ОДНАКОВО з STYLE.DUO і duoLayout() в index.html.
+# word["script"] — слово каліграфією (кольором теми "script"), word["br"] — новий рядок перед словом,
+# phrase["pos"] — "top" (над головою, лише якщо є місце в кадрі) або нічого (на рівні грудей).
+DUO = {"font": "Montserrat SemiBold", "script_font": "Great Vibes", "size": 96, "script_size": 190,
+       "chars": 15, "mid": 1290, "top": 230, "bottom": 1500, "margin": 70}
+DUO_OFFS = {1: [0], 2: [-80, 80], 3: [-120, 0, 120], 4: [-130, -45, 45, 130]}
+
+
+def duo_lines(words):
+    """Розбити слова фрази на рядки: явні br, інакше автоматично до DUO["chars"] символів."""
+    explicit = any(w.get("br") for w in words[1:])
+    lines, cur, n = [], [], 0
+    for w in words:
+        if cur and (w.get("br") if explicit else n + 1 + len(w["w"]) > DUO["chars"]):
+            lines.append(cur)
+            cur, n = [], 0
+        cur.append(w)
+        n += len(w["w"]) + (1 if n else 0)
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def duo_layout(ph):
+    """[(words, x, y, scale)] — центри рядків у кадрі 1080x1920; scale < 1, якщо рядок ширший за кадр."""
+    lines = duo_lines(ph["words"])
+    sz, ss = DUO["size"], DUO["script_size"]
+    hs = [ss * 0.55 if any(w.get("script") for w in ln) else sz * 1.1 for ln in lines]
+    total = sum(hs)
+    y0 = DUO["top"] if ph.get("pos") == "top" else min(DUO["mid"] - total / 2, DUO["bottom"] - total)
+    offs = DUO_OFFS.get(len(lines)) or [(-120, 0, 120)[k % 3] for k in range(len(lines))]
+    out, acc = [], 0.0
+    for ln, h, off in zip(lines, hs, offs):
+        wd = sum(len(w["w"]) * (ss * 0.43 if w.get("script") else sz * 0.62) for w in ln) + (len(ln) - 1) * sz * 0.28
+        sc = min(1.0, (W - 2 * DUO["margin"]) / wd)
+        wd *= sc
+        x = W / 2 + off
+        lo, hi = DUO["margin"] + wd / 2, W - DUO["margin"] - wd / 2
+        x = W / 2 if lo > hi else max(lo, min(hi, x))
+        out.append((ln, round(x), round(y0 + acc + h / 2), round(sc, 3)))
+        acc += h
+    return out
 
 
 def theme(p):

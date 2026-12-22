@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (ROOT, RAW, SOUNDS, W, H, FPS, PALETTE, DARK, FONT_NAME, SUB_SIZE, SUB_OUTLINE, SUB_Y,
                     SUB_MARGIN, BOX_PAD, HOOK_SIZE, HOOK_Y, NOTE_SIZE, NOTE_Y, POP_MS, SOUND_VOLUME,
                     CLEAN, load_project, project_dir, update_index, phrase_color, kept_intervals,
-                    make_mapper, probe, concat_graph, ink, card_color, PRO_VIDEO, PRO_AUDIO, WIN_W, WIN_Y, WIN_BORDER, MEME_DB)
+                    make_mapper, probe, concat_graph, ink, card_color, DUO, duo_layout, theme, PRO_VIDEO, PRO_AUDIO, WIN_W, WIN_Y, WIN_BORDER, MEME_DB)
 from prep import download
 from music import MUSIC, ensure_music
 
@@ -62,6 +62,7 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: Sub,{FONT_NAME},{SUB_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,{SUB_OUTLINE},0,5,{SUB_MARGIN},{SUB_MARGIN},0,1
 Style: Box,{FONT_NAME},{SUB_SIZE},&H00111111,&H00111111,&H00A34FFF,&H00000000,0,0,0,0,100,100,0,0,3,{BOX_PAD},0,5,{SUB_MARGIN},{SUB_MARGIN},0,1
 Style: Hook,{FONT_NAME},{HOOK_SIZE},&H00111111,&H00111111,&H00FFFFFF,&H00000000,0,0,0,0,100,100,0,0,3,22,0,8,80,80,{HOOK_Y},1
+Style: Duo,{DUO["font"]},{DUO["size"]},&H00FFFFFF,&H00FFFFFF,&H80000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1
 Style: Note,{FONT_NAME},{NOTE_SIZE},&H00111111,&H00111111,&H00A34FFF,&H00000000,0,0,0,0,100,100,0,0,3,18,0,8,90,90,{NOTE_Y},1
 
 [Events]
@@ -79,6 +80,20 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             continue
         acc = ass_color(phrase_color(p, i))
         style = ph.get("style", "outline")
+        if style == "duo":
+            scr = ass_color(theme(p).get("script", "#FFE9A8"))
+            for k, (ln, x, y, sc) in enumerate(duo_layout(ph)):
+                lw = [w for w in ln if w in mid_ok]
+                if not lw:
+                    continue
+                ls = s if k == 0 else m(lw[0]["s"])
+                if e - ls < 0.05:
+                    continue
+                txt = " ".join((f"{{\\fn{DUO['script_font']}\\fs{DUO['script_size']}\\c{scr}}}{esc(w['w'])}"
+                                if w.get("script") else
+                                f"{{\\fn{DUO['font']}\\fs{DUO['size']}\\c{white}}}{esc(w['w'])}") for w in lw)
+                ev.append(f"Dialogue: 1,{ts(ls)},{ts(e)},Duo,,0,0,0,,{{\\an5\\move({x},{y + 14},{x},{y},0,160)\\fscx{round(sc * 100)}\\fscy{round(sc * 100)}\\blur6\\fad(140,0)}}{txt}")
+            continue
         if style == "karaoke":
             for k, w in enumerate(mid_ok):
                 ws = s if k == 0 else m(w["s"])
